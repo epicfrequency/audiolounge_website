@@ -22,15 +22,15 @@ Separate automated tests verify macOS-only, iOS-only and both-platform emails, i
 
 ## Email failure and retry
 
-Tests simulate provider failure, ambiguous timeout, cooldown, concurrent delivery leases, stale lease recovery, attempt exhaustion and refusal to send outside the 23-hour safety window. Retry uses the same Resend idempotency key. No real email was sent during testing; live provider acceptance and inbox delivery require the documented production configuration and a controlled-address smoke test.
+Tests simulate provider failure, ambiguous timeout, cooldown, concurrent delivery leases, stale lease recovery, attempt exhaustion and refusal to send outside the 23-hour safety window. Retry uses the same Resend idempotency key. After production configuration, a user-authorized both-platform application was submitted through the live form with survey answers explicitly marked as smoke-test data. Turnstile completed automatically, the API returned the confirmed-sending success state, and D1 showed platform=both, agreed=1, email_status=sent, email_attempts=1, a stored provider ID and a stored sent timestamp. Actual inbox receipt remains for the recipient to confirm; provider acceptance does not guarantee inbox placement.
 
 ## Database persistence
 
-Tests run the actual migration against Node's built-in SQLite and inspect persisted email, answers, platform, timestamp, consent version, delivery status and provider ID. The migration also passed in actual local Cloudflare D1 via `wrangler d1 migrations apply audio-lounge-beta --local`. Remote D1 was not changed.
+Tests run the actual migration against Node's built-in SQLite and inspect persisted email, answers, platform, timestamp, consent version, delivery status and provider ID. The migration also passed in actual local Cloudflare D1 via `wrangler d1 migrations apply audio-lounge-beta --local`. Production D1 was subsequently created and initialized through its dashboard console, including the migration tracking record.
 
 ## Spam protection
 
-Tests cover server-side Turnstile failure, hostname/action mismatch, token replay across addresses, IP and email rate limits, cross-origin requests, wrong HTTP method/content type, malformed and oversized JSON, honeypot and input bounds. Only HMAC identifiers are stored for IP/token abuse checks. Production Turnstile must still be configured and verified on the real hostname.
+Tests cover server-side Turnstile failure, hostname/action mismatch, token replay across addresses, IP and email rate limits, cross-origin requests, wrong HTTP method/content type, malformed and oversized JSON, honeypot and input bounds. Only HMAC identifiers are stored for IP/token abuse checks. Production Turnstile was subsequently configured for audiolounge.app and validated by the successful live form submission.
 
 ## Secret protection
 

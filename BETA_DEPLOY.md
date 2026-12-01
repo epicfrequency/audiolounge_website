@@ -1,6 +1,6 @@
 # Audio Lounge 2.0 Beta operations
 
-The existing Worker serves static assets and `/api/beta/*`. No build or new application dependencies are required. HALO analytics and FeedbackBoard migration history are retained. Production is not deployed by the implementation tools; a Git-connected Cloudflare build may deploy when main is pushed.
+The existing Worker serves static assets and `/api/beta/*`. No build or new application dependencies are required. HALO analytics and FeedbackBoard migration history are retained. Production deploys automatically from Git-connected main. The production binding commit was deployed successfully through Workers Builds; runtime configuration was saved through the Cloudflare dashboard.
 
 ## Production configuration completed
 
@@ -21,9 +21,9 @@ Use the existing Cloudflare account and Worker **winter-shape-6612**. Do not rec
 3. Cloudflare → Turnstile → Add widget → name **Audio Lounge Beta** → add `audiolounge.app` (and `www.audiolounge.app` only if used), choose **Managed**, create. Copy its site key and secret. In Worker Settings → Variables and Secrets add **TURNSTILE_SITE_KEY** as Text and **TURNSTILE_SECRET_KEY** as Secret. If using CLI: `npx wrangler secret put TURNSTILE_SECRET_KEY`. Never put the Turnstile secret in browser JavaScript or Git. The public site key is served by `/api/beta/config`.
 4. Generate a random secret with `openssl rand -hex 32`, then enter it with `npx wrangler secret put BETA_RATE_LIMIT_SECRET` (or add it as Secret in the same dashboard). This is used to HMAC short-lived abuse identifiers; it is not sent to clients. Do not commit its value.
 5. Verify the existing runtime URL variables are public TestFlight URLs in the form `https://testflight.apple.com/join/XXXXXXXX`, with no query or fragment. The API validates these and never returns them to the browser.
-6. Keep Dashboard runtime variables during Wrangler deploys: `keep_vars: true` is set in `wrangler.jsonc`; use `npx wrangler deploy --keep-vars` or the configured equivalent in Workers Builds as well. This preserves the existing TestFlight URLs and public site key, which are intentionally not committed. Secrets are retained by Cloudflare. If using Workers Builds, set its deploy command accordingly. No production deploy command has been run as part of this change.
+6. Keep Dashboard runtime variables during Wrangler deploys: `keep_vars: true` is set in `wrangler.jsonc`; use `npx wrangler deploy --keep-vars` or the configured equivalent in Workers Builds as well. This preserves the existing TestFlight URLs and public site key, which are intentionally not committed. Secrets are retained by Cloudflare. If using Workers Builds, set its deploy command accordingly. The binding update was successfully deployed by Workers Builds.
 7. Confirm Settings → Triggers → Cron Triggers includes `*/5 * * * *` after deployment. It is declared in `wrangler.jsonc`. Cloudflare Cron changes can take several minutes to propagate.
-8. On the deployed `/beta/`, submit with an address you control, complete real Turnstile, and confirm receipt. Repeat for each platform with distinct addresses. This is the remaining live acceptance check; automated tests use provider stubs and do not send real emails.
+8. On the deployed `/beta/`, submit with an address you control, complete real Turnstile, and confirm receipt. Repeat for each platform with distinct addresses. A user-authorized both-platform live submission has passed: Resend accepted it and D1 persisted its sent status. Automated platform-specific tests use provider stubs. Inbox receipt must be confirmed by the recipient.
 
 ## Local validation
 
