@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { betaAPI, validate, invitation, sendInvitation, retryInvitations, AGREEMENT } from '../src/beta.mjs';
 import worker from '../src/worker.mjs';
 import { betaStats } from '../src/beta-stats.mjs';
+import { runBetaDigest, collectDigest, digestEmail } from '../src/beta-digest.mjs';
 class D1 {
-  constructor() { this.db = new DatabaseSync(':memory:'); this.db.exec(readFileSync(new URL('../migrations/0001_beta.sql', import.meta.url), 'utf8')); this.db.exec(readFileSync(new URL('../migrations/0002_beta_stats.sql', import.meta.url), 'utf8')); }
+  constructor() { this.db = new DatabaseSync(':memory:'); this.db.exec(readFileSync(new URL('../migrations/0001_beta.sql', import.meta.url), 'utf8')); this.db.exec(readFileSync(new URL('../migrations/0002_beta_stats.sql', import.meta.url), 'utf8')); this.db.exec(readFileSync(new URL('../migrations/0003_beta_digest.sql', import.meta.url), 'utf8')); }
   async batch(statements) { return Promise.all(statements.map(s=>s.all())); }
   prepare(sql) { const statement = this.db.prepare(sql); let args = []; return { bind(...values) { args = values; return this; }, async first() { return statement.get(...args) || null; }, async run() { return statement.run(...args); }, async all() { return { results: statement.all(...args) }; } }; }
 }
@@ -140,4 +141,41 @@ test('dashboard migration marks existing deployment smoke test without deleting 
   const feedback='Deployment smoke test: verify the application, D1 persistence, and both-platform invitation email. Survey values are test data.';
   db.prepare("INSERT INTO beta_applications(id,email,created_at,platform,answers,agreement_version,agreed) VALUES('test','test@example.com',0,'both',?,'v1',1)").run(JSON.stringify({feedback}));
   db.exec(readFileSync(new URL('../migrations/0002_beta_stats.sql',import.meta.url),'utf8'));assert.equal(db.prepare('SELECT is_test FROM beta_applications').get().is_test,1);assert.equal(db.prepare('SELECT count(*) AS n FROM beta_applications').get().n,1);
+});
+
+const digestNow=Date.parse('2026-12-01T03:00:00Z');
+async function digestEnv(){const env=envFor();await env.BETA_DB.prepare('UPDATE beta_digest_state SET next_due_at=?').bind(digestNow).run();return env;}
+async function seedDigest(env,id='real',patch={}){const record={created:digestNow-1000,platform:'both',status:'sent',test:0,...patch};await env.BETA_DB.prepare('INSERT INTO beta_applications(id,email,created_at,platform,answers,agreement_version,agreed,email_status,is_test) VALUES(?,?,?,?,?,?,1,?,?)').bind(id,`${id}@private.example`,record.created,record.platform,JSON.stringify({...valid(),dac:'PRIVATE DAC',feedback:'PRIVATE FEEDBACK',otherPlayer:'PRIVATE PLAYER'}),AGREEMENT,record.status,record.test).run();}
+test('summary respects 48-hour deadline and skips empty periods and test-only applicants',async()=>{
+  const env=await digestEnv(),mail=provider();await seedDigest(env,'test',{test:1});
+  assert.equal(await runBetaDigest(env,digestNow-1,mail.fn),'not_due');assert.equal(await runBetaDigest(env,digestNow,mail.fn),'skipped');assert.equal(mail.sent.length,0);
+  const state=await env.BETA_DB.prepare('SELECT * FROM beta_digest_state').first();assert.equal(state.next_due_at,digestNow+48*3600000);assert.equal(state.last_period_end,digestNow);
+});
+test('summary aggregates new and total platforms, delivery and interests without personal data',async()=>{
+  const env=await digestEnv(),mail=provider();await seedDigest(env);await seedDigest(env,'old',{platform:'macos',created:digestNow-5*86400000});await seedDigest(env,'test',{test:1});
+  await env.BETA_DB.prepare('UPDATE beta_digest_state SET last_period_end=?').bind(digestNow-2*86400000).run();
+  assert.equal(await runBetaDigest(env,digestNow,mail.fn),'sent');assert.equal(mail.sent.length,1);const payload=mail.sent[0];assert.deepEqual(payload.to,['support@audiolounge.app']);assert.equal(payload.from,'Audio Lounge Beta Program <beta@audiolounge.app>');assert.equal(payload.reply_to,'support@audiolounge.app');assert.match(payload.text,/New applications: 1/);assert.match(payload.text,/Total applications: 2/);assert.match(payload.text,/Both: 1 \/ 1/);assert.match(payload.text,/Remote control: 1/);assert.doesNotMatch(JSON.stringify(payload),/private\.example|PRIVATE|TestMac|TestIOS|RESEND_API_KEY/);
+  const report=await env.BETA_DB.prepare('SELECT * FROM beta_digest_reports').first();assert.equal(report.status,'sent');assert.equal(report.attempts,1);assert.ok(report.resend_id);assert.equal(await runBetaDigest(env,digestNow+1000,mail.fn),'not_due');
+});
+test('summary failures preserve a frozen payload and retry with the same idempotency key',async()=>{
+  const env=await digestEnv(),bad=provider({fail:true});await seedDigest(env);assert.equal(await runBetaDigest(env,digestNow,bad.fn),'failed');
+  const row=await env.BETA_DB.prepare('SELECT * FROM beta_digest_reports').first();assert.equal(row.status,'failed');const good=provider();
+  assert.equal(await runBetaDigest(env,digestNow+1,good.fn),'cooldown');await seedDigest(env,'arrived-later',{created:digestNow+1000});
+  assert.equal(await runBetaDigest(env,row.next_attempt_at+1,good.fn),'sent');assert.equal(good.sent[0].key,bad.sent[0].key);assert.equal(JSON.stringify(good.sent[0]),JSON.stringify({...bad.sent[0]}));
+  const state=await env.BETA_DB.prepare('SELECT * FROM beta_digest_state').first();assert.equal(state.last_period_end,digestNow);assert.equal(state.next_due_at,digestNow+48*3600000);
+  const next=await collectDigest(env.BETA_DB,state.last_period_end,state.next_due_at);assert.equal(next.newCount,1);
+});
+test('summary continues reporting unresolved issues even when there are no new registrations',async()=>{
+  for(const status of ['failed','exhausted','pending','sending']){const env=await digestEnv(),mail=provider();await seedDigest(env,'issue',{status,created:digestNow-3*86400000});await env.BETA_DB.prepare('UPDATE beta_digest_state SET last_period_end=?').bind(digestNow-2*86400000).run();assert.equal(await runBetaDigest(env,digestNow,mail.fn),'sent');assert.match(mail.sent[0].text,/New applications: 0/);assert.match(mail.sent[0].text,/Delivery issues requiring attention: 1/);}
+});
+test('summary leases prevent concurrent duplicate sends and recover from a stale lease',async()=>{
+  const env=await digestEnv(),mail=provider();await seedDigest(env);
+  await env.BETA_DB.prepare('UPDATE beta_digest_state SET lease_until=?').bind(digestNow+60000).run();assert.equal(await runBetaDigest(env,digestNow,mail.fn),'not_due');
+  const results=await Promise.all([runBetaDigest(env,digestNow+60001,mail.fn),runBetaDigest(env,digestNow+60001,mail.fn)]);assert.ok(results.includes('sent'));assert.equal(mail.sent.length,1);
+});
+test('summary stops retries before idempotency expiration and preserves unreported signups',async()=>{
+  for(const attempts of [1,6]){const env=await digestEnv(),bad=provider({fail:true});await seedDigest(env);await runBetaDigest(env,digestNow,bad.fn);await env.BETA_DB.prepare('UPDATE beta_digest_reports SET attempts=?').bind(attempts).run();const good=provider();const now=attempts===6?digestNow+1000:digestNow+23*3600000;assert.equal(await runBetaDigest(env,now,good.fn),'exhausted');assert.equal(good.sent.length,0);const state=await env.BETA_DB.prepare('SELECT * FROM beta_digest_state').first();assert.equal(state.last_period_end,0);assert.equal(state.active_report_id,null);assert.equal((await env.BETA_DB.prepare('SELECT status FROM beta_digest_reports').first()).status,'exhausted');}
+});
+test('summary uses the same suppression and retry rules for provider timeouts',async()=>{
+  const env=await digestEnv();await seedDigest(env);assert.equal(await runBetaDigest(env,digestNow,async()=>{throw new Error('timeout');}),'failed');const row=await env.BETA_DB.prepare('SELECT * FROM beta_digest_reports').first();assert.equal(row.status,'failed');assert.equal(row.last_error,'delivery_unconfirmed');assert.equal(await runBetaDigest(env,row.next_attempt_at+1,provider().fn),'sent');
 });

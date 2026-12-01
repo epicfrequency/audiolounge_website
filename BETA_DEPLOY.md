@@ -70,3 +70,23 @@ The dashboard refreshes once per hour while visible, with a manual Refresh now b
 Run `npx wrangler d1 migrations apply audio-lounge-beta --remote` before deploying dashboard code to another environment. In production, `0002_beta_stats.sql` has already been applied through the dashboard, with its migration tracking record registered. It adds the server-owned `is_test` flag and marks the explicitly labelled deployment smoke test. It does not delete or change the original survey answers. Public application submissions cannot set this flag. Stats exclude test applications and return only counts of whitelisted survey options, platform and email delivery status; no emails, DAC descriptions, other-player text or feedback text leave this endpoint.
 
 The dashboard is deliberately absent from the public homepage navigation and sitemap and marked noindex. Knowing the URL does not authorize reading statistics. If the dashboard Secret is missing or shorter than 24 characters, the statistics API fails closed with 503. To rotate it, replace the runtime Secret and redeploy; open tabs must use the new password.
+
+## Two-day support email summary
+
+The existing Cloudflare scheduled handler now also checks a persisted 48-hour digest deadline. No desktop app, open dashboard, Codex reminder or additional Secret is required. The first check is scheduled approximately 48 hours after the migration; each five-minute Cron tick can deliver an eligible summary within roughly five minutes of its deadline. Skipped periods advance by another 48 hours. Application invitation retries still run on their existing five-minute cadence; dashboard refresh stays hourly.
+
+Apply `0003_beta_digest.sql` before deploying this code in another environment. Production tables and the migration bookkeeping record were initialized through D1 Console on November 30, 2026 (Pacific time). The initial production deadline is December 2, 2026, approximately 7:50 PM Pacific. Do not reset this state during redeploys.
+
+Recipient: `support@audiolounge.app`. Sender and reply-to reuse the Beta Program identity and the existing Resend Secret. Each report includes new/cumulative application counts, new/cumulative platform distribution, current invitation delivery counts and the most selected reasons / test interests among new applicants. It does not include applicant addresses, DAC descriptions, free-text feedback or TestFlight links. Test applications are excluded. With no new applications and no delivery issues, no email is sent. Delivery issues include failed/exhausted invites and pending/sending invites older than 15 minutes.
+
+The first summary includes all genuine applications since launch; later summaries count new applications since the last completed or empty reporting period. Reports snapshot immutable email payloads in `beta_digest_reports`, with a state-row lease preventing concurrent sends. A stable Resend idempotency key is retained across retries, with at most six attempts inside 23 hours. After exhaustion, the next reporting cycle keeps the last successful period boundary so unreported signups are included. Persistent invitation issues continue appearing in subsequent two-day summaries until resolved. Email-provider acceptance is stored and does not guarantee inbox delivery.
+
+Read-only operational checks:
+
+```sql
+SELECT next_due_at, last_period_end, active_report_id FROM beta_digest_state;
+SELECT period_end, status, attempts, sent_at, last_error
+FROM beta_digest_reports ORDER BY period_end DESC LIMIT 10;
+```
+
+No public route can trigger summaries, change their recipient, or modify the deadline. To pause support summaries independently of applicant invitations, temporarily return early from `runBetaDigest` and deploy; do not disable the shared Cron trigger. No immediate support test email was sent during implementation; automated tests cover the exact payload, suppression and provider-failure behavior, and the already-verified production Resend integration is reused.
