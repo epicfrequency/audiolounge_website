@@ -1,0 +1,56 @@
+# Audio Lounge 2.0 Beta operations
+
+The existing Worker serves static assets and `/api/beta/*`. No build or new application dependencies are required. HALO analytics and FeedbackBoard migration history are retained. Production is not deployed by the implementation tools; a Git-connected Cloudflare build may deploy when main is pushed.
+
+## Required configuration before the first successful deployment
+
+Use the existing Cloudflare account and Worker **winter-shape-6612**. Do not recreate the already configured `RESEND_API_KEY`, `TESTFLIGHT_MAC_URL`, or `TESTFLIGHT_IOS_URL`.
+
+1. In Cloudflare → Storage & databases → D1 → Create database, create **audio-lounge-beta**. Copy its Database ID. Uncomment the `d1_databases` block in `wrangler.jsonc` and replace the all-zero `database_id` with this actual ID. Alternatively run `npx wrangler d1 create audio-lounge-beta`. The binding is commented out until configured so that Git-triggered deployments can still serve existing pages safely. Beta POST requests fail closed with HTTP 503 until all bindings and secrets are ready.
+2. Apply the schema to the remote database **before deploying the new Worker**:
+   ```sh
+   npx wrangler d1 migrations apply audio-lounge-beta --remote
+   ```
+   In Workers & Pages → winter-shape-6612 → Bindings, confirm the D1 binding is named **BETA_DB** and points to that database. Once uncommented, Wrangler declares the same binding in source; keep the real ID in the repository so later deployments retain it.
+3. Cloudflare → Turnstile → Add widget → name **Audio Lounge Beta** → add `audiolounge.app` (and `www.audiolounge.app` only if used), choose **Managed**, create. Copy its site key and secret. In Worker Settings → Variables and Secrets add **TURNSTILE_SITE_KEY** as Text and **TURNSTILE_SECRET_KEY** as Secret. If using CLI: `npx wrangler secret put TURNSTILE_SECRET_KEY`. Never put the Turnstile secret in browser JavaScript or Git. The public site key is served by `/api/beta/config`.
+4. Generate a random secret with `openssl rand -hex 32`, then enter it with `npx wrangler secret put BETA_RATE_LIMIT_SECRET` (or add it as Secret in the same dashboard). This is used to HMAC short-lived abuse identifiers; it is not sent to clients. Do not commit its value.
+5. Verify the existing runtime URL variables are public TestFlight URLs in the form `https://testflight.apple.com/join/XXXXXXXX`, with no query or fragment. The API validates these and never returns them to the browser.
+6. Keep Dashboard runtime variables during Wrangler deploys: `keep_vars: true` is set in `wrangler.jsonc`; use `npx wrangler deploy --keep-vars` or the configured equivalent in Workers Builds as well. This preserves the existing TestFlight URLs and public site key, which are intentionally not committed. Secrets are retained by Cloudflare. If using Workers Builds, set its deploy command accordingly. No production deploy command has been run as part of this change.
+7. Confirm Settings → Triggers → Cron Triggers includes `*/5 * * * *` after deployment. It is declared in `wrangler.jsonc`. Cloudflare Cron changes can take several minutes to propagate.
+8. On the deployed `/beta/`, submit with an address you control, complete real Turnstile, and confirm receipt. Repeat for each platform with distinct addresses. This is the remaining live acceptance check; automated tests use provider stubs and do not send real emails.
+
+## Local validation
+
+Node 22.13+ (or Node 24+) supports the built-in SQLite used by tests. No package install is required:
+
+```sh
+node --test tests/beta.test.mjs
+npx wrangler d1 migrations apply audio-lounge-beta --local
+npx wrangler dev
+```
+
+First enable the D1 block as described above (a local-only database may use the placeholder ID). For local API testing put runtime variables in `.dev.vars` (excluded from assets and ignored by Git). Use Cloudflare's official development Turnstile site/secret keys in local development only. Add localhost to your development widget if using a real development widget. The backend checks hostname and `beta-apply` action. Never use dummy always-pass keys in production. Provider-stub tests cover validation without depending on live keys.
+
+## Persistence and retry
+
+`migrations/0001_beta.sql` is the canonical D1 schema. Each normalized email has one application; later submissions preserve the original platform and answers. Consent version and application timestamp are stored. No name, raw IP, user agent, challenge token or marketing opt-in is stored. Abuse HMAC counters expire after at most 24 hours and are deleted by Cron.
+
+The API saves the application first, atomically leases email delivery, and stores the provider message ID only after Resend returns a successful result with an ID. UI status `sent` / `already_sent` means provider acceptance, not inbox delivery. `pending` explicitly reports unconfirmed sending. Failed delivery and crashes retain the row. Cron retries at most six total attempts with exponential cooldown, within 23 hours of application creation. A stable `beta-v1-<application id>` Resend idempotency key prevents duplicate delivery after ambiguous errors; no retry is allowed outside the provider's 24-hour retention window.
+
+Check queue state without retrieving applicant details:
+
+```sh
+npx wrangler d1 execute audio-lounge-beta --remote --command "SELECT email_status, COUNT(*) FROM beta_applications GROUP BY email_status;"
+```
+
+To retry a failed application after fixing configuration, leave Cron enabled; it will pick up eligible rows. Do not reset `created_at`, change IDs or clear sent status. For an exhausted application, first inspect Resend's delivery logs using its application idempotency key / stored provider ID to establish whether it already sent. Contact support for unresolved recipients; do not blindly reset exhausted records or create a new idempotency key, which could cause a duplicate email. No public resend/admin endpoint exists.
+
+Limits: ten valid-format attempts per IP-derived identifier per hour, three per normalized address per day, unique email and atomic mail lease, same-origin JSON only, 12KB request cap, honeypot, strict enum/length/consent validation, mandatory server-verified Turnstile hostname and action, and atomic HMAC token replay protection. A duplicate never sends again once accepted. There is no account or review workflow. Feedback goes only to support@audiolounge.app.
+
+Production operational policy: restrict D1 access to maintainers, avoid request body logs, and delete application data when no longer needed for the beta or when a verified deletion request is received. To honor a verified deletion request, use a parameterized D1 query via a trusted operator; do not copy applicant details into Git or public issues.
+
+## References
+
+- Resend idempotency: https://resend.com/docs/dashboard/emails/idempotency-keys
+- Turnstile server validation: https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+- Worker static asset exclusions: https://developers.cloudflare.com/workers/static-assets/binding/

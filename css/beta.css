@@ -1,0 +1,28 @@
+.beta-promo { margin-block: 36px; }
+.beta-promo-inner { padding: clamp(24px,5vw,64px); border-radius: var(--radius); background: linear-gradient(135deg,#e8f2ff,var(--paper)); border: 1px solid #b9d8fb; }
+.beta-promo h2 { max-width: 950px; font-size: clamp(30px,4vw,54px); line-height: 1.08; }
+.beta-features { padding-left: 22px; margin-block: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; }
+.beta-page { max-width: 800px; padding-block: 56px 80px; }
+.beta-page h1 { font-size: clamp(36px,6vw,64px); line-height: 1.05; }
+.beta-page h2 { font-size: 26px; margin-bottom: 16px; }
+.beta-page a:not(.button):not(.brand) { color: var(--blue); text-decoration: underline; }
+.beta-form, .beta-result { margin-top: 32px; padding: clamp(20px,4vw,40px); background: var(--paper); border: 1px solid var(--line); border-radius: 24px; }
+.beta-form label, .beta-form legend { font-weight: 600; font-size: 16px; }
+.beta-field { margin-bottom: 24px; }
+.beta-form input:not([type=checkbox]), .beta-form select, .beta-form textarea { display: block; width: 100%; margin-top: 8px; padding: 12px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #86868b; border-radius: 10px; }
+.beta-form select { appearance:none; padding-right:36px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2386868b' stroke-width='2'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
+.beta-form textarea { min-height: 110px; resize: vertical; }
+.beta-form fieldset { margin:0 0 24px; padding:0; border:0; min-width:0; }
+.beta-choice { display:flex; gap:10px; align-items:flex-start; padding:8px 0; }
+.beta-choice label { font-weight:400; }
+.beta-choice input { margin-top:5px; flex-shrink:0; width:18px; height:18px; accent-color:var(--blue); }
+.beta-hint { color:var(--muted); font-size:16px; margin:8px 0; }
+.beta-agreement { padding:24px 0; border-top:1px solid var(--line); }
+.beta-agreement li { margin-bottom:10px; }
+.beta-form button { border:0; cursor:pointer; font-family:inherit; margin-top:16px; }
+.beta-form button:disabled { opacity:.6; cursor:wait; }
+.beta-error { color:#b3261e; margin-top:16px; }
+.beta-trap { position:absolute; left:-10000px; }
+.beta-form :focus-visible, .beta-page a:focus-visible { outline:3px solid var(--blue); outline-offset:4px; }
+[hidden] { display:none !important; }
+@media(max-width:600px) { .beta-features { grid-template-columns:1fr; } .beta-page { padding-top:32px; } .beta-form { padding:20px 16px; } }

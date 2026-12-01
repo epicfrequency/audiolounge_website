@@ -7,3 +7,17 @@ node_modules
 .wrangler
 **/.wrangler
 src/worker.mjs
+
+src
+tests
+migrations
+*.md
+wrangler.jsonc
+.dev.vars*
+.env*
+package*.json
+.gitignore
+.aws
+.codex
+.agents
+.assetsignore
