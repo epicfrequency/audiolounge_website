@@ -47,4 +47,4 @@ The homepage's existing metadata, structured data, download buttons and App Stor
 - `wrangler d1 migrations apply audio-lounge-beta --local`: schema applied successfully (with the local D1 binding temporarily enabled).
 - `git diff --check`: passed.
 
-See BETA_DEPLOY.md for the exact remaining configuration and live smoke test steps. The production D1 declaration is commented until its real database ID is available; the API fails closed in the meantime.
+See BETA_DEPLOY.md for the exact remaining configuration and live smoke test steps. The production D1 declaration now contains the real database ID; production database tables and migration bookkeeping were initialized on November 30, 2026 (America/Los_Angeles). Turnstile and the additional runtime secrets were also configured.

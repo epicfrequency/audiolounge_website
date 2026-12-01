@@ -2,16 +2,22 @@
 
 The existing Worker serves static assets and `/api/beta/*`. No build or new application dependencies are required. HALO analytics and FeedbackBoard migration history are retained. Production is not deployed by the implementation tools; a Git-connected Cloudflare build may deploy when main is pushed.
 
-## Required configuration before the first successful deployment
+## Production configuration completed
+
+On November 30, 2026 (America/Los_Angeles), the production D1 database `audio-lounge-beta` was created and initialized using the dashboard SQL console. The `0001_beta.sql` migration was also registered in `d1_migrations`, so future Wrangler migration runs will not reapply it. Its real database binding is tracked in `wrangler.jsonc`.
+
+The managed Turnstile widget **Audio Lounge Beta** is limited to `audiolounge.app`. `TURNSTILE_SITE_KEY` was added as a runtime Text variable, and `TURNSTILE_SECRET_KEY` / `BETA_RATE_LIMIT_SECRET` were added as encrypted Secrets. Existing Resend and TestFlight variables were retained. No secret values are stored in Git.
+
+## Setup reference for a fresh environment
 
 Use the existing Cloudflare account and Worker **winter-shape-6612**. Do not recreate the already configured `RESEND_API_KEY`, `TESTFLIGHT_MAC_URL`, or `TESTFLIGHT_IOS_URL`.
 
-1. In Cloudflare → Storage & databases → D1 → Create database, create **audio-lounge-beta**. Copy its Database ID. Uncomment the `d1_databases` block in `wrangler.jsonc` and replace the all-zero `database_id` with this actual ID. Alternatively run `npx wrangler d1 create audio-lounge-beta`. The binding is commented out until configured so that Git-triggered deployments can still serve existing pages safely. Beta POST requests fail closed with HTTP 503 until all bindings and secrets are ready.
+1. In Cloudflare → Storage & databases → D1 → Create database, create **audio-lounge-beta**. Copy its Database ID. Set the `d1_databases` block in `wrangler.jsonc` to the database ID for the intended environment. Alternatively run `npx wrangler d1 create audio-lounge-beta`. The production binding is already configured in the repository. Beta POST requests fail closed with HTTP 503 until all bindings and secrets are ready.
 2. Apply the schema to the remote database **before deploying the new Worker**:
    ```sh
    npx wrangler d1 migrations apply audio-lounge-beta --remote
    ```
-   In Workers & Pages → winter-shape-6612 → Bindings, confirm the D1 binding is named **BETA_DB** and points to that database. Once uncommented, Wrangler declares the same binding in source; keep the real ID in the repository so later deployments retain it.
+   In Workers & Pages → winter-shape-6612 → Bindings, confirm the D1 binding is named **BETA_DB** and points to that database. Wrangler declares the same binding in source; keep the real ID in the repository so later deployments retain it.
 3. Cloudflare → Turnstile → Add widget → name **Audio Lounge Beta** → add `audiolounge.app` (and `www.audiolounge.app` only if used), choose **Managed**, create. Copy its site key and secret. In Worker Settings → Variables and Secrets add **TURNSTILE_SITE_KEY** as Text and **TURNSTILE_SECRET_KEY** as Secret. If using CLI: `npx wrangler secret put TURNSTILE_SECRET_KEY`. Never put the Turnstile secret in browser JavaScript or Git. The public site key is served by `/api/beta/config`.
 4. Generate a random secret with `openssl rand -hex 32`, then enter it with `npx wrangler secret put BETA_RATE_LIMIT_SECRET` (or add it as Secret in the same dashboard). This is used to HMAC short-lived abuse identifiers; it is not sent to clients. Do not commit its value.
 5. Verify the existing runtime URL variables are public TestFlight URLs in the form `https://testflight.apple.com/join/XXXXXXXX`, with no query or fragment. The API validates these and never returns them to the browser.
@@ -29,7 +35,7 @@ npx wrangler d1 migrations apply audio-lounge-beta --local
 npx wrangler dev
 ```
 
-First enable the D1 block as described above (a local-only database may use the placeholder ID). For local API testing put runtime variables in `.dev.vars` (excluded from assets and ignored by Git). Use Cloudflare's official development Turnstile site/secret keys in local development only. Add localhost to your development widget if using a real development widget. The backend checks hostname and `beta-apply` action. Never use dummy always-pass keys in production. Provider-stub tests cover validation without depending on live keys.
+Wrangler local development uses local storage for the configured database, without changing the remote database. For local API testing put runtime variables in `.dev.vars` (excluded from assets and ignored by Git). Use Cloudflare's official development Turnstile site/secret keys in local development only. Add localhost to your development widget if using a real development widget. The backend checks hostname and `beta-apply` action. Never use dummy always-pass keys in production. Provider-stub tests cover validation without depending on live keys.
 
 ## Persistence and retry
 

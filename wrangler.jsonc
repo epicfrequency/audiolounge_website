@@ -12,14 +12,12 @@
     ]
   },
   "triggers": { "crons": ["*/5 * * * *"] },
-  // Uncomment this binding and replace the ID after creating D1 (BETA_DEPLOY.md).
-  // Until configured, Beta submissions fail closed; existing pages still work.
-  // "d1_databases": [{
-  //   "binding": "BETA_DB",
-  //   "database_name": "audio-lounge-beta",
-  //   "database_id": "00000000-0000-0000-0000-000000000000",
-  //   "migrations_dir": "migrations"
-  // }],
+  "d1_databases": [{
+    "binding": "BETA_DB",
+    "database_name": "audio-lounge-beta",
+    "database_id": "cfe4a360-c0f8-40c0-892a-a832caaec71f",
+    "migrations_dir": "migrations"
+  }],
   "analytics_engine_datasets": [
     {
       "binding": "HALO_DOWNLOADS",
