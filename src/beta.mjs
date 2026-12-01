@@ -22,12 +22,12 @@ export function validate(data) {
   if (!dac || !feedback || otherPlayer === null || data.agreed !== true || data.agreementVersion !== AGREEMENT || data.website) return null;
   return { email, platform: data.platform, answers: { status: data.status, player: data.player, otherPlayer, format: data.format, library: data.library, dac, reasons: data.reasons, feedback } };
 }
-async function fingerprint(value, secret) {
+export async function fingerprint(value, secret) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const bytes = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
 }
-async function limit(db, key, max, ttl, now) {
+export async function limit(db, key, max, ttl, now) {
   const row = await db.prepare(`INSERT INTO beta_rate_limits(key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires_at<=? THEN 1 ELSE count+1 END, expires_at=CASE WHEN expires_at<=? THEN excluded.expires_at ELSE expires_at END RETURNING count`).bind(key, now + ttl, now, now).first();
   return row.count <= max;
 }

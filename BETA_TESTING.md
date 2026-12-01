@@ -48,3 +48,9 @@ The homepage's existing metadata, structured data, download buttons and App Stor
 - `git diff --check`: passed.
 
 See BETA_DEPLOY.md for the exact remaining configuration and live smoke test steps. The production D1 declaration now contains the real database ID; production database tables and migration bookkeeping were initialized on November 30, 2026 (America/Los_Angeles). Turnstile and the additional runtime secrets were also configured.
+
+## Private hourly dashboard
+
+Added tests for correct/incorrect/missing dashboard credentials, same-origin protection, no-store/noindex headers, rate limiting, empty data, exact questionnaire aggregation, filtering all personal/free-text fields, test exclusion and Pacific daylight saving daily counts. Browser checks passed for incorrect-password feedback, successful local login, the empty dashboard at desktop/mobile widths (390px mobile has no horizontal overflow), and Lock returning to a cleared login field. The local D1 statistics migration passed; production migration and its bookkeeping were also applied successfully through the D1 console before dashboard deployment. Existing applicant data was retained.
+
+Dashboard verification: `node --test tests/*.test.mjs` passes 21 tests, including a simulated clock test of the actual dashboard script: one-hour intervals, no polling while hidden, no premature fetch on tab return, immediate manual refresh, and cleared access on lock. Worker dry-run bundling also passed.

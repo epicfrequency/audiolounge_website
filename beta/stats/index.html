@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Beta Program Dashboard — Audio Lounge</title><link rel="icon" href="/assets/app-icon.png"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/beta.css"><link rel="stylesheet" href="/css/beta-stats.css"><script src="/js/beta-stats.js" defer></script>
+</head><body><header class="site-header"><div class="container navbar"><a class="brand" href="/"><img src="/assets/app-icon.png" alt=""><span>Audio Lounge</span></a><span class="stats-nav">Beta Program · Private statistics</span><a class="store-button" href="/beta/">Application</a></div></header>
+<main class="container stats-page"><p class="kicker">Audio Lounge 2.0</p><h1>Beta Program Dashboard</h1><p class="lede">Your beta community, at a glance.</p>
+<form id="stats-login" class="beta-form"><label for="dashboard-password">Dashboard password</label><input type="password" id="dashboard-password" autocomplete="current-password" maxlength="512" required><p class="beta-hint">Stored in memory for this tab only. Reloading or locking clears it.</p><button class="button button-primary" type="submit">View statistics</button></form>
+<p id="stats-message" role="status" aria-live="polite"></p><noscript>Enable JavaScript to view the dashboard.</noscript>
+<div id="stats-content" hidden><div class="stats-toolbar"><p id="stats-updated"></p><div><button id="stats-refresh" class="button button-secondary" type="button">Refresh now</button><button id="stats-lock" class="button button-secondary" type="button">Lock</button></div></div>
+<div id="stats-cards" class="stats-cards"></div>
+<section class="stats-panel"><h2>Applications · Last 30 days</h2><p class="beta-hint">Daily totals in America/Los_Angeles. Deployment test applications are excluded.</p><div id="daily-chart" class="stats-chart" role="img" aria-label="Daily applications"></div><details><summary>View daily counts</summary><div id="daily-table"></div></details></section>
+<div class="stats-grid"><section class="stats-panel"><h2>Platforms</h2><div id="platform-chart"></div></section><section class="stats-panel"><h2>Invitation delivery</h2><p class="beta-hint">Sent means accepted by Resend. It does not confirm inbox delivery.</p><div id="delivery-chart"></div></section></div>
+<div id="survey-charts" class="stats-grid"></div><p id="stats-note" class="beta-hint"></p><p class="beta-hint">Counts refresh once per hour while this tab is visible. This dashboard contains aggregate data only.</p></div>
+</main></body></html>

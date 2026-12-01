@@ -4,8 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { betaAPI, validate, invitation, sendInvitation, retryInvitations, AGREEMENT } from '../src/beta.mjs';
 import worker from '../src/worker.mjs';
+import { betaStats } from '../src/beta-stats.mjs';
 class D1 {
-  constructor() { this.db = new DatabaseSync(':memory:'); this.db.exec(readFileSync(new URL('../migrations/0001_beta.sql', import.meta.url), 'utf8')); }
+  constructor() { this.db = new DatabaseSync(':memory:'); this.db.exec(readFileSync(new URL('../migrations/0001_beta.sql', import.meta.url), 'utf8')); this.db.exec(readFileSync(new URL('../migrations/0002_beta_stats.sql', import.meta.url), 'utf8')); }
+  async batch(statements) { return Promise.all(statements.map(s=>s.all())); }
   prepare(sql) { const statement = this.db.prepare(sql); let args = []; return { bind(...values) { args = values; return this; }, async first() { return statement.get(...args) || null; }, async run() { return statement.run(...args); }, async all() { return { results: statement.all(...args) }; } }; }
 }
 const valid = () => ({ email: 'Listener@example.com', platform: 'macos', status: 'paid', player: 'Roon', format: 'FLAC', library: '1,000–10,000 tracks', dac: 'Built-in Audio', reasons: ['Remote control'], feedback: 'Test remote playback.', agreed: true, agreementVersion: AGREEMENT, turnstileToken: crypto.randomUUID() });
@@ -100,4 +102,42 @@ test('Turnstile token cannot send to multiple addresses even if provider revalid
   assert.equal((await betaAPI(request(data),env,mail.fn)).status,200);
   assert.equal((await betaAPI(request({...data,email:'second@example.com'}),env,mail.fn)).status,400);
   assert.equal(mail.sent.length,1);
+});
+
+const dashboardToken='test-dashboard-password-at-least-24-characters';
+const statsRequest=(token=dashboardToken,headers={})=>new Request('https://audiolounge.app/api/beta/stats',{headers:{Authorization:`Bearer ${token}`,'CF-Connecting-IP':'192.0.2.55',...headers}});
+test('dashboard fails closed without configuration or correct authentication',async()=>{
+  const env=envFor(); assert.equal((await betaStats(statsRequest(),env)).status,503); env.BETA_DASHBOARD_TOKEN=dashboardToken;
+  for(const token of ['', 'wrong', 'x'.repeat(513)]){const response=await betaStats(statsRequest(token),env);assert.equal(response.status,401);assert.doesNotMatch(await response.text(),/platform|email_status|total/);}
+  assert.equal((await betaStats(statsRequest(dashboardToken,{Origin:'https://evil.example'}),env)).status,403);
+  assert.equal((await betaStats(new Request('https://audiolounge.app/api/beta/stats',{method:'POST'}),env)).status,405);
+});
+test('dashboard aggregates actual survey data, excludes tests, and never returns personal or free-text answers',async()=>{
+  const env=envFor();env.BETA_DASHBOARD_TOKEN=dashboardToken;
+  const now=Date.parse('2026-12-01T02:00:00Z');
+  const insert=async(id,platform,created,status,answers,isTest=0)=>env.BETA_DB.prepare('INSERT INTO beta_applications(id,email,created_at,platform,answers,agreement_version,agreed,email_status,is_test) VALUES(?,?,?,?,?,?,1,?,?)').bind(id,`${id}@private.example`,created,platform,JSON.stringify(answers),AGREEMENT,status,isTest).run();
+  await insert('one','macos',now,'sent',{...valid(),dac:'PRIVATE DAC MODEL',feedback:'PRIVATE FEEDBACK',reasons:['AutoDJ','Remote control']});
+  await insert('two','both',now-86400000,'failed',{...valid(),status:'free',player:'Other',otherPlayer:'PRIVATE PLAYER',reasons:['AutoDJ']});
+  await insert('test','ios',now,'sent',valid(),1);
+  const response=await betaStats(statsRequest(),env,now);assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'no-store');assert.match(response.headers.get('X-Robots-Tag'),/noindex/);
+  const text=await response.text();assert.doesNotMatch(text,/private|PRIVATE|@|agreement_version|resend_id|feedback|otherPlayer|dac/);
+  const data=JSON.parse(text);assert.equal(data.total,2);assert.equal(data.excludedTests,1);assert.equal(data.today,1);assert.equal(data.timeZone,'America/Los_Angeles');assert.equal(data.daily.length,30);assert.equal(data.daily.at(-1).date,'2026-11-30');
+  assert.equal(data.platforms.find(r=>r.label==='ios').count,0);assert.equal(data.surveys.reasons.find(r=>r.label==='AutoDJ').count,2);assert.equal(data.surveys.reasons.find(r=>r.label==='Remote control').count,1);assert.equal(data.delivery.find(r=>r.label==='failed').count,1);
+});
+test('dashboard handles empty data and enforces request rate limit',async()=>{
+  const env=envFor();env.BETA_DASHBOARD_TOKEN=dashboardToken;
+  const empty=await betaStats(statsRequest(),env);const data=await empty.json();assert.equal(data.total,0);assert.equal(data.today,0);assert.ok(data.daily.every(r=>r.count===0));
+  for(let i=1;i<90;i++)assert.equal((await betaStats(statsRequest('wrong'),env)).status,401);
+  assert.equal((await betaStats(statsRequest(),env)).status,429);
+});
+test('dashboard Pacific daily bucketing handles daylight saving transition',async()=>{
+  const env=envFor();env.BETA_DASHBOARD_TOKEN=dashboardToken;
+  for(const [id,created] of [['before','2026-11-01T07:30:00Z'],['after','2026-11-01T09:30:00Z']]) await env.BETA_DB.prepare('INSERT INTO beta_applications(id,email,created_at,platform,answers,agreement_version,agreed) VALUES(?,?,?,?,?,?,1)').bind(id,`${id}@example.com`,Date.parse(created),'macos',JSON.stringify(valid()),AGREEMENT).run();
+  const data=await (await betaStats(statsRequest(),env,Date.parse('2026-11-02T07:30:00Z'))).json();assert.equal(data.today,2);assert.equal(data.daily.at(-1).date,'2026-11-01');
+});
+test('dashboard migration marks existing deployment smoke test without deleting applications',()=>{
+  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001_beta.sql',import.meta.url),'utf8'));
+  const feedback='Deployment smoke test: verify the application, D1 persistence, and both-platform invitation email. Survey values are test data.';
+  db.prepare("INSERT INTO beta_applications(id,email,created_at,platform,answers,agreement_version,agreed) VALUES('test','test@example.com',0,'both',?,'v1',1)").run(JSON.stringify({feedback}));
+  db.exec(readFileSync(new URL('../migrations/0002_beta_stats.sql',import.meta.url),'utf8'));assert.equal(db.prepare('SELECT is_test FROM beta_applications').get().is_test,1);assert.equal(db.prepare('SELECT count(*) AS n FROM beta_applications').get().n,1);
 });

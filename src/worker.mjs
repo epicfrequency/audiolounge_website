@@ -1,4 +1,5 @@
 import { betaAPI, retryInvitations } from './beta.mjs';
+import { betaStats } from './beta-stats.mjs';
 
 const HALO_BINARY_PATH = /^\/halo\/releases\/([^/]+)\/halo-daemon-linux-(arm64|x86_64)$/;
 
@@ -7,6 +8,7 @@ export default {
     ctx.waitUntil(retryInvitations(env));
   },
   async fetch(request, env) {
+    if (new URL(request.url).pathname === "/api/beta/stats") return betaStats(request, env);
     if (new URL(request.url).pathname.startsWith("/api/beta/")) return betaAPI(request, env);
     const response = await env.ASSETS.fetch(request);
     const url = new URL(request.url);

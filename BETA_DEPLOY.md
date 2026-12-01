@@ -60,3 +60,13 @@ Production operational policy: restrict D1 access to maintainers, avoid request 
 - Resend idempotency: https://resend.com/docs/dashboard/emails/idempotency-keys
 - Turnstile server validation: https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
 - Worker static asset exclusions: https://developers.cloudflare.com/workers/static-assets/binding/
+
+## Private statistics dashboard
+
+Open `https://audiolounge.app/beta/stats/`. The public page is an empty login shell; all aggregate data comes from the password-protected `/api/beta/stats` endpoint. Configure **BETA_DASHBOARD_TOKEN** as a Production runtime Secret, using a unique random ASCII password of at least 24 characters (maximum 512). The password must not be committed, put in a URL, or reused from Resend / rate-limit secrets. Only give it to maintainers permitted to read aggregate beta statistics.
+
+The dashboard refreshes once per hour while visible, with a manual Refresh now button. Returning to the tab does not refresh before the interval has elapsed. Dates use America/Los_Angeles, including daylight saving transitions. Passwords stay in the current tab's memory only; Lock or reload clears access. Data is not stored in localStorage or sessionStorage. Protected API responses use no-store, noindex and no CORS allowance. Requests are limited to 90 per IP-derived identifier per 15 minutes, including unsuccessful passwords.
+
+Run `npx wrangler d1 migrations apply audio-lounge-beta --remote` before deploying dashboard code to another environment. In production, `0002_beta_stats.sql` has already been applied through the dashboard, with its migration tracking record registered. It adds the server-owned `is_test` flag and marks the explicitly labelled deployment smoke test. It does not delete or change the original survey answers. Public application submissions cannot set this flag. Stats exclude test applications and return only counts of whitelisted survey options, platform and email delivery status; no emails, DAC descriptions, other-player text or feedback text leave this endpoint.
+
+The dashboard is deliberately absent from the public homepage navigation and sitemap and marked noindex. Knowing the URL does not authorize reading statistics. If the dashboard Secret is missing or shorter than 24 characters, the statistics API fails closed with 503. To rotate it, replace the runtime Secret and redeploy; open tabs must use the new password.
