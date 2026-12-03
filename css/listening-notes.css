@@ -1,0 +1,48 @@
+.listening-notes {
+  margin-block: clamp(44px, 7vw, 92px);
+}
+.listening-notes h2 {
+  margin: .25rem 0 1.5rem;
+  font-size: clamp(1.75rem, 3.6vw, 3rem);
+  letter-spacing: -.035em;
+}
+.listening-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.listening-note {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--paper, #fff);
+  border: 1px solid var(--line, #ddd);
+  border-radius: 20px;
+}
+.listening-note-label {
+  margin: 0 0 .8rem;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--muted, #555);
+}
+.listening-note blockquote {
+  margin: 0 0 1.15rem;
+  font-size: clamp(1.18rem, 2vw, 1.5rem);
+  line-height: 1.45;
+}
+.listening-note blockquote p { margin: 0; }
+.listening-note figcaption {
+  margin-top: auto;
+  color: var(--muted, #555);
+  line-height: 1.55;
+}
+.listening-note figcaption a {
+  display: inline-block;
+  margin-top: .35rem;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+@media (max-width: 700px) {
+  .listening-notes-grid { grid-template-columns: minmax(0, 1fr); }
+}
