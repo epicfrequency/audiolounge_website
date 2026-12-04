@@ -86,7 +86,7 @@
 </div></div></section>
 
 <section id="setup" class="section"><div class="guide-shell"><p class="kicker">HALO Setup</p><h2>From a fresh endpoint<br>to music in a few minutes.</h2>
-<p class="guide-intro">Use a small 64-bit Linux computer beside your DAC. DietPi is the simplest dedicated option; Raspberry Pi OS 64-bit and Ubuntu are also supported.</p>
+<p class="guide-intro"><strong>We recommend DietPi for a dedicated HALO Endpoint.</strong> Its lightweight Linux base is a good fit for a small computer beside your DAC. Start with the DietPi steps below; Raspberry Pi OS 64-bit and Ubuntu are also supported.</p>
 <nav class="guide-nav"><a href="#prepare">1. Prepare</a><a href="#ssh">2. SSH</a><a href="#dac">3. Connect DAC</a><a href="#install">4. Install</a><a href="#listen">5. Listen</a><a href="#trouble">Troubleshooting</a></nav>
 
 <div class="guide-block" id="prepare">
@@ -94,12 +94,26 @@
   <h2>Prepare the endpoint.</h2>
   <p>A HALO Endpoint is the small Linux computer that will sit beside your USB DAC. Install a current 64-bit DietPi, Raspberry Pi OS, or Ubuntu image, power it on, and connect it to the same home network as your Mac, iPad, iPhone or iPhone Duo. Ethernet is recommended for a fixed Hi‑Fi setup.</p>
 
+
+  <div class="setup-checklist" id="dietpi">
+    <h3>Recommended: install DietPi</h3>
+    <p>For a Raspberry Pi or other supported board:</p>
+    <ol>
+      <li><strong>Download:</strong> choose your board and its <strong>64-bit ARM image</strong> from <a class="text-link" href="https://dietpi.com/#download">DietPi downloads</a>.</li>
+      <li><strong>Flash:</strong> use <a class="text-link" href="https://etcher.balena.io/">balenaEtcher</a> on your Mac to write the image to a microSD card or supported boot drive. Check the target carefully: flashing erases it.</li>
+      <li><strong>Boot:</strong> insert the drive, connect Ethernet to your router, then power on. Allow a few minutes for the initial boot. For Wi-Fi, follow the <a class="text-link" href="https://dietpi.com/docs/install/#2-flash-the-dietpi-image">official Wi-Fi preparation instructions</a> before booting.</li>
+      <li><strong>Log in:</strong> follow Step 2 below. A fresh standard image uses username <code>root</code> and password <code>dietpi</code>, unless you changed them.</li>
+      <li><strong>Finish setup:</strong> follow DietPi’s first-login prompts, let updates finish, set your passwords, and reconnect after any reboot. Then continue with Step 3 and install HALO in Step 4.</li>
+    </ol>
+    <p>For a mini PC, choose the <strong>x86_64</strong> image and follow the Native PC tab in the <a class="text-link" href="https://dietpi.com/docs/install/">official DietPi installation guide</a>.</p>
+  </div>
+
   <div class="setup-checklist">
     <h3>Before going to Step 2, have these three things ready:</h3>
     <ul>
       <li><strong>The endpoint is powered on and connected to your network.</strong></li>
       <li><strong>You know its login name.</strong> This is the username you created while preparing Linux. DietPi commonly uses the <code>root</code> account for setup.</li>
-      <li><strong>You know its password.</strong> Use the password you chose or configured for that Linux installation.</li>
+      <li><strong>You know its password.</strong> For a fresh standard DietPi image, the initial password is <code>dietpi</code>; after setup, use your new password.</li>
     </ul>
   </div>
 
@@ -154,7 +168,7 @@
 
     <div class="beginner-step">
       <h3>Look for a new prompt.</h3>
-      <p>If the login worked, the prompt will change to something that belongs to the endpoint, such as <code>root@DietPi:~#</code>. You are now controlling the HALO Endpoint from your Mac and can continue to Step 3.</p>
+      <p>If the login worked, the prompt will change to something that belongs to the endpoint, such as <code>root@DietPi:~#</code>. You are now controlling the HALO Endpoint from your Mac. On a fresh DietPi installation, finish the first-login setup and updates before continuing to Step 3.</p>
     </div>
   </div>
 
