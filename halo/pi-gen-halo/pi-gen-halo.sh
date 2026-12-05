@@ -12,9 +12,11 @@ out="$PWD/halo-dist"
 mode=native
 ssh_public_key=
 key_line=
+password_debug=0
+debug_password=
 
 usage() {
-  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--ssh-public-key FILE.pub] [--output-dir DIR]'
+  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--ssh-public-key FILE.pub | --ssh-password-debug] [--output-dir DIR]'
   echo 'Run on Linux. Native builds need pi-gen dependencies and root/sudo; Docker builds need a privileged-capable local Docker daemon.'
 }
 while (($#)); do
@@ -22,6 +24,7 @@ while (($#)); do
     --prepare-only) [[ $mode == native ]] || exit 64; mode=prepare; shift ;;
     --docker) [[ $mode == native ]] || exit 64; mode=docker; shift ;;
     --ssh-public-key) [[ $# -ge 2 && -n $2 && -z $ssh_public_key ]] || exit 64; ssh_public_key=$2; shift 2 ;;
+    --ssh-password-debug) [[ $password_debug == 0 ]] || exit 64; password_debug=1; shift ;;
     --output-dir) [[ $# -ge 2 && -n $2 ]] || exit 64; out=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 64 ;;
@@ -29,6 +32,11 @@ while (($#)); do
 done
 [[ $(uname -s) == Linux ]] || { echo 'Use a Linux machine or VM.' >&2; exit 69; }
 for t in git curl sha256sum bash install; do command -v "$t" >/dev/null; done
+if [[ $password_debug == 1 ]]; then
+  [[ -z "$ssh_public_key" ]] || { echo 'Choose one SSH debug mode.' >&2; exit 64; }
+  command -v openssl >/dev/null
+  IMAGE="$IMAGE-password-debug"
+fi
 if [[ -n "$ssh_public_key" ]]; then
   command -v ssh-keygen >/dev/null
   [[ -f "$ssh_public_key" ]] || { echo 'Pass a single OpenSSH public-key file.' >&2; exit 65; }
@@ -51,7 +59,8 @@ esac
 mkdir -p -- "$out"
 out=$(cd "$out" && pwd)
 if [[ $mode != prepare ]]; then
-  for f in "$IMAGE.img.xz" SHA256SUMS "$IMAGE.info"; do
+  outputs=("$IMAGE.img.xz" SHA256SUMS "$IMAGE.info" README.txt)
+  for f in "${outputs[@]}"; do
     [[ ! -e "$out/$f" && ! -L "$out/$f" ]] || { echo "Output exists: $out/$f" >&2; exit 73; }
   done
 fi
@@ -84,6 +93,12 @@ install -m 0644 "$here/assets/00-packages-nr" "$stage/"
 if [[ -n "$key_line" ]]; then
   printf 'openssh-server\n' >> "$stage/00-packages-nr"
   printf '%s\n' "$key_line" > "$stage/files/debug-authorized-key"
+fi
+if [[ $password_debug == 1 ]]; then
+  printf 'openssh-server\n' >> "$stage/00-packages-nr"
+  # A fresh random 128-bit credential; only its salted hash goes into the build tree.
+  debug_password=$(openssl rand -hex 16)
+  (umask 077; printf '%s\n' "$debug_password" | openssl passwd -6 -stdin > "$stage/files/debug-password-hash")
 fi
 install -m 0755 "$here/assets/01-run.sh" "$stage/"
 install -m 0644 "$here/assets/02-run-chroot.sh" "$stage/"
@@ -126,4 +141,31 @@ install -m 0644 "deploy/$IMAGE.img.xz" "$out/$IMAGE.img.xz"
 install -m 0644 "$work/SHA256SUMS" "$out/SHA256SUMS"
 if [[ -f "deploy/$IMAGE.info" ]]; then install -m 0644 "deploy/$IMAGE.info" "$out/$IMAGE.info"; fi
 (cd "$out"; sha256sum --check --strict SHA256SUMS)
+write_readme() {
+  cat <<'README'
+HALO Endpoint for Raspberry Pi (ARM64)
+Intended for Raspberry Pi 3B/3B+, 4B and 5.
+
+1. In Raspberry Pi Imager, choose "Use custom". Select the .img.xz file and write it to a spare microSD card. This erases that card.
+2. Insert the card. Connect Ethernet and one USB DAC, then power on the Pi.
+3. On the same local network, open Audio Lounge and choose HALO Endpoint in the output menu.
+
+快速开始：用 Raspberry Pi Imager 把镜像刷到备用卡（会清空卡）。
+接网线和一台 USB DAC，开机后在同一局域网的 Audio Lounge 输出菜单选 HALO Endpoint。
+README
+  if [[ $password_debug == 1 ]]; then
+    printf '\nPRIVATE DEBUG BUILD / 私用调试版（不要转发）\n'
+    printf 'SSH: ssh halo-admin@PI_IP\nUsername: halo-admin\nInitial password: %s\n' "$debug_password"
+    printf 'Replace PI_IP with the Raspberry Pi address shown in your router. Use on a trusted LAN only.\n'
+  elif [[ -n "$key_line" ]]; then
+    printf '\nPRIVATE DEBUG BUILD (do not publish)\nSSH: ssh halo-debug@PI_IP\nAuthentication: your SSH key; no password.\n'
+  fi
+}
+if [[ $password_debug == 1 || -n "$key_line" ]]; then
+  (umask 077; set -o noclobber; write_readme > "$out/README.txt")
+  unset debug_password
+  echo "Private login instructions: $out/README.txt (do not share)"
+else
+  (umask 022; set -o noclobber; write_readme > "$out/README.txt")
+fi
 echo "Build finished: $out/$IMAGE.img.xz"
