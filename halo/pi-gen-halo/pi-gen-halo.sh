@@ -10,15 +10,18 @@ IMAGE="HALO-Pi-ARM64-${HALO_VERSION}"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 out="$PWD/halo-dist"
 mode=native
+ssh_public_key=
+key_line=
 
 usage() {
-  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--output-dir DIR]'
+  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--ssh-public-key FILE.pub] [--output-dir DIR]'
   echo 'Run on Linux. Native builds need pi-gen dependencies and root/sudo; Docker builds need a privileged-capable local Docker daemon.'
 }
 while (($#)); do
   case $1 in
     --prepare-only) [[ $mode == native ]] || exit 64; mode=prepare; shift ;;
     --docker) [[ $mode == native ]] || exit 64; mode=docker; shift ;;
+    --ssh-public-key) [[ $# -ge 2 && -n $2 && -z $ssh_public_key ]] || exit 64; ssh_public_key=$2; shift 2 ;;
     --output-dir) [[ $# -ge 2 && -n $2 ]] || exit 64; out=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 64 ;;
@@ -26,6 +29,17 @@ while (($#)); do
 done
 [[ $(uname -s) == Linux ]] || { echo 'Use a Linux machine or VM.' >&2; exit 69; }
 for t in git curl sha256sum bash install; do command -v "$t" >/dev/null; done
+if [[ -n "$ssh_public_key" ]]; then
+  command -v ssh-keygen >/dev/null
+  [[ -f "$ssh_public_key" ]] || { echo 'Pass a single OpenSSH public-key file.' >&2; exit 65; }
+  mapfile -t key_lines < "$ssh_public_key"
+  [[ ${#key_lines[@]} == 1 ]] || { echo 'Pass exactly one public key, never a private key.' >&2; exit 65; }
+  key_line=${key_lines[0]%$'\r'}
+  [[ "$key_line" =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521))[[:blank:]]+[A-Za-z0-9+/]+={0,2}([[:blank:]].*)?$ ]] &&
+    ssh-keygen -l -f "$ssh_public_key" >/dev/null ||
+    { echo 'Invalid or unsupported OpenSSH public key.' >&2; exit 65; }
+  IMAGE="$IMAGE-ssh-debug"
+fi
 case $mode in
   native)
     if (( EUID != 0 )) && ! command -v sudo >/dev/null; then
@@ -67,9 +81,13 @@ for f in select-usb-dac halo-image-run; do
 done
 install -m 0644 "$here/assets/halo-daemon.service" "$stage/files/"
 install -m 0644 "$here/assets/00-packages-nr" "$stage/"
+if [[ -n "$key_line" ]]; then
+  printf 'openssh-server\n' >> "$stage/00-packages-nr"
+  printf '%s\n' "$key_line" > "$stage/files/debug-authorized-key"
+fi
 install -m 0755 "$here/assets/01-run.sh" "$stage/"
 install -m 0644 "$here/assets/02-run-chroot.sh" "$stage/"
-curl --fail --silent --show-error --location --retry 3 \
+curl --fail --silent --show-error --location --connect-timeout 15 --max-time 35 --retry 2 \
   "https://audiolounge.app/halo/releases/$HALO_VERSION/halo-daemon-linux-arm64" \
   --output "$stage/files/halo-daemon"
 (cd "$stage/files"; printf '%s  halo-daemon\n' "$HALO_SHA256" | sha256sum --check --strict -)
