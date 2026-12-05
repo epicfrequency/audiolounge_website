@@ -100,7 +100,13 @@
   <p class="kicker">Step 2</p><h2>Connect from your Mac.</h2>
   <p>Open <strong>Terminal</strong> on your Mac and enter the command below, replacing <code>&lt;endpoint-ip&gt;</code> with the DietPi device’s IP address. You can find it in your router’s connected-device list.</p>
   <pre class="codebox"><code>ssh root@&lt;endpoint-ip&gt;</code></pre>
-  <p>On your first connection, confirm the device by typing <code>yes</code>, then enter your DietPi password. Nothing appears while you type the password. A fresh standard image starts with password <code>dietpi</code>; complete DietPi’s setup and password changes before continuing.</p>
+  <p>On your first connection, type <code>yes</code> to confirm the device. When asked for a password, use the login details below:</p>
+  <ul>
+    <li><strong>Username:</strong> <code>root</code> — already included in the SSH command above.</li>
+    <li><strong>First-login password:</strong> <code>dietpi</code> (all lowercase), unless you changed it when preparing the image.</li>
+    <li><strong>After changing passwords:</strong> use your new <code>root</code> password for SSH, not <code>dietpi</code> or your Mac password.</li>
+  </ul>
+  <p class="note">Type the password and press Return. Nothing appears while you type—not even dots. Complete DietPi’s first-login setup and password changes before installing HALO.</p>
   <p class="note">Once you see <code>root@DietPi:~#</code>, commands in this Terminal run on the endpoint. Keep this window open.</p>
 </div>
 
