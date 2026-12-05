@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Build a Pi 3/4/5 arm64, headless Ethernet HALO image using Raspberry Pi pi-gen.
+set -euo pipefail
+
+PIGEN_URL=https://github.com/RPi-Distro/pi-gen.git
+PIGEN_REF=ac7da68984dee90bee0e581a3dd2af067ec824bd
+HALO_VERSION=1.1.1
+HALO_SHA256=1822af5328d931f78751dc1d74189346d73f65893aa5291711a5f4c110ea1e3c
+IMAGE="HALO-Pi-ARM64-${HALO_VERSION}"
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+out="$PWD/halo-dist"
+mode=native
+
+usage() {
+  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--output-dir DIR]'
+  echo 'Run on Linux. Native builds need pi-gen dependencies and root/sudo; Docker builds need a privileged-capable local Docker daemon.'
+}
+while (($#)); do
+  case $1 in
+    --prepare-only) [[ $mode == native ]] || exit 64; mode=prepare; shift ;;
+    --docker) [[ $mode == native ]] || exit 64; mode=docker; shift ;;
+    --output-dir) [[ $# -ge 2 && -n $2 ]] || exit 64; out=$2; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 64 ;;
+  esac
+done
+[[ $(uname -s) == Linux ]] || { echo 'Use a Linux machine or VM.' >&2; exit 69; }
+for t in git curl sha256sum bash install; do command -v "$t" >/dev/null; done
+case $mode in
+  native)
+    if (( EUID != 0 )) && ! command -v sudo >/dev/null; then
+      echo 'Native pi-gen requires root/sudo and loop mounts; use a Linux builder or --docker.' >&2; exit 69
+    fi ;;
+  docker)
+    command -v docker >/dev/null || { echo 'Docker is not installed.' >&2; exit 69; } ;;
+esac
+mkdir -p -- "$out"
+out=$(cd "$out" && pwd)
+if [[ $mode != prepare ]]; then
+  for f in "$IMAGE.img.xz" SHA256SUMS "$IMAGE.info"; do
+    [[ ! -e "$out/$f" && ! -L "$out/$f" ]] || { echo "Output exists: $out/$f" >&2; exit 73; }
+  done
+fi
+work=$(mktemp -d /tmp/pi-gen-halo.XXXXXX)
+cd "$work"
+echo "Working directory: $work"
+git init -q pi-gen
+cd pi-gen
+git remote add origin "$PIGEN_URL"
+git fetch -q --no-tags --depth=1 origin "$PIGEN_REF"
+git checkout -q --detach FETCH_HEAD
+[[ $(git rev-parse HEAD) == "$PIGEN_REF" ]]
+# Keep both upstream kernels/firmware; just omit the development header packages.
+sed -i -e '/^linux-headers-rpi-v8$/d' -e '/^linux-headers-rpi-2712$/d' stage0/02-firmware/01-packages
+grep -Fxq linux-image-rpi-v8 stage0/02-firmware/01-packages
+grep -Fxq linux-image-rpi-2712 stage0/02-firmware/01-packages
+# An appliance needs neither the first-boot account wizard nor a static DNS stub.
+touch export-image/01-user-rename/SKIP export-image/03-network/SKIP
+
+mkdir -p stage-halo/00-endpoint/files
+install -m 0755 stage2/prerun.sh stage-halo/prerun.sh
+printf 'IMG_SUFFIX=""\n' > stage-halo/EXPORT_IMAGE
+stage=stage-halo/00-endpoint
+for f in select-usb-dac halo-image-run; do
+  bash -n "$here/assets/$f"
+  install -m 0755 "$here/assets/$f" "$stage/files/$f"
+done
+install -m 0644 "$here/assets/halo-daemon.service" "$stage/files/"
+install -m 0644 "$here/assets/00-packages-nr" "$stage/"
+install -m 0755 "$here/assets/01-run.sh" "$stage/"
+install -m 0644 "$here/assets/02-run-chroot.sh" "$stage/"
+curl --fail --silent --show-error --location --retry 3 \
+  "https://audiolounge.app/halo/releases/$HALO_VERSION/halo-daemon-linux-arm64" \
+  --output "$stage/files/halo-daemon"
+(cd "$stage/files"; printf '%s  halo-daemon\n' "$HALO_SHA256" | sha256sum --check --strict -)
+
+cat > config <<CONFIG
+IMG_NAME='$IMAGE'
+IMG_FILENAME='$IMAGE'
+ARCHIVE_FILENAME='$IMAGE'
+PI_GEN_RELEASE='HALO Endpoint'
+RELEASE=trixie
+STAGE_LIST='stage0 stage1 stage-halo'
+DEPLOY_COMPRESSION=xz
+COMPRESSION_LEVEL=5
+TARGET_HOSTNAME=halo-endpoint
+FIRST_USER_NAME=pi
+FIRST_USER_PASS=''
+DISABLE_FIRST_BOOT_USER_RENAME=0
+ENABLE_SSH=0
+ENABLE_CLOUD_INIT=0
+TIMEZONE_DEFAULT=UTC
+LOCALE_DEFAULT=C.UTF-8
+CONTAINER_NAME='pigen-halo-${work##*.}'
+CONFIG
+if [[ $mode == prepare ]]; then
+  echo "Prepared pinned pi-gen tree and verified HALO binary: $PWD"
+  exit 0
+fi
+case $mode in
+  native) if (( EUID == 0 )); then ./build.sh; else sudo ./build.sh; fi ;;
+  docker) ./build-docker.sh ;;
+esac
+test -s "deploy/$IMAGE.img.xz"
+xz --test "deploy/$IMAGE.img.xz"
+sha256sum "deploy/$IMAGE.img.xz" | sed 's|  deploy/|  |' > "$work/SHA256SUMS"
+install -m 0644 "deploy/$IMAGE.img.xz" "$out/$IMAGE.img.xz"
+install -m 0644 "$work/SHA256SUMS" "$out/SHA256SUMS"
+if [[ -f "deploy/$IMAGE.info" ]]; then install -m 0644 "deploy/$IMAGE.info" "$out/$IMAGE.info"; fi
+(cd "$out"; sha256sum --check --strict SHA256SUMS)
+echo "Build finished: $out/$IMAGE.img.xz"
