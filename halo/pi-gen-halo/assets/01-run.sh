@@ -23,6 +23,7 @@ NETWORK
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$ROOTFS_DIR/etc/resolv.conf"
 
 ssh_user=
+ssh_allowed=
 if [[ -f files/debug-authorized-key ]]; then
   install -D -m 0644 files/debug-authorized-key "$ROOTFS_DIR/usr/local/share/halo-image/debug-authorized-key"
   ssh_user=halo-debug
@@ -36,6 +37,14 @@ elif [[ -f files/debug-password-hash ]]; then
   ssh_pubkey=no
   ssh_method=password
 fi
+if [[ -f files/factory-password-hash ]]; then
+  install -D -m 0600 files/factory-password-hash "$ROOTFS_DIR/usr/local/share/halo-image/factory-password-hash"
+  ssh_user=halo-admin
+  ssh_password=yes
+  ssh_pubkey=no
+  ssh_method=password
+  ssh_allowed='halo-admin@10.0.0.0/8 halo-admin@172.16.0.0/12 halo-admin@192.168.0.0/16 halo-admin@169.254.0.0/16 halo-admin@fc00::/7 halo-admin@fe80::/10'
+fi
 if [[ -n "$ssh_user" ]]; then
   install -d "$ROOTFS_DIR/etc/ssh/sshd_config.d" "$ROOTFS_DIR/etc/systemd/system/ssh.service.d"
   cat > "$ROOTFS_DIR/etc/ssh/sshd_config.d/00-halo-debug.conf" <<SSH
@@ -46,7 +55,7 @@ PermitEmptyPasswords no
 PubkeyAuthentication $ssh_pubkey
 AuthenticationMethods $ssh_method
 UsePAM yes
-AllowUsers $ssh_user
+AllowUsers ${ssh_allowed:-$ssh_user}
 MaxAuthTries 3
 LoginGraceTime 20
 DisableForwarding yes

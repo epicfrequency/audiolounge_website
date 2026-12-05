@@ -13,10 +13,12 @@ mode=native
 ssh_public_key=
 key_line=
 password_debug=0
+factory_ssh=0
+factory_password=halo-setup
 debug_password=
 
 usage() {
-  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--ssh-public-key FILE.pub | --ssh-password-debug] [--output-dir DIR]'
+  echo 'Usage: bash pi-gen-halo.sh [--prepare-only | --docker] [--ssh-public-key FILE.pub | --ssh-password-debug | --factory-ssh] [--output-dir DIR]'
   echo 'Run on Linux. Native builds need pi-gen dependencies and root/sudo; Docker builds need a privileged-capable local Docker daemon.'
 }
 while (($#)); do
@@ -25,6 +27,7 @@ while (($#)); do
     --docker) [[ $mode == native ]] || exit 64; mode=docker; shift ;;
     --ssh-public-key) [[ $# -ge 2 && -n $2 && -z $ssh_public_key ]] || exit 64; ssh_public_key=$2; shift 2 ;;
     --ssh-password-debug) [[ $password_debug == 0 ]] || exit 64; password_debug=1; shift ;;
+    --factory-ssh) [[ $factory_ssh == 0 ]] || exit 64; factory_ssh=1; shift ;;
     --output-dir) [[ $# -ge 2 && -n $2 ]] || exit 64; out=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 64 ;;
@@ -32,6 +35,11 @@ while (($#)); do
 done
 [[ $(uname -s) == Linux ]] || { echo 'Use a Linux machine or VM.' >&2; exit 69; }
 for t in git curl sha256sum bash install; do command -v "$t" >/dev/null; done
+if [[ $factory_ssh == 1 ]]; then
+  [[ $password_debug == 0 && -z "$ssh_public_key" ]] || { echo 'Choose one SSH mode.' >&2; exit 64; }
+  command -v openssl >/dev/null
+  IMAGE="$IMAGE-factory"
+fi
 if [[ $password_debug == 1 ]]; then
   [[ -z "$ssh_public_key" ]] || { echo 'Choose one SSH debug mode.' >&2; exit 64; }
   command -v openssl >/dev/null
@@ -102,6 +110,10 @@ if [[ $password_debug == 1 ]]; then
 fi
 install -m 0755 "$here/assets/01-run.sh" "$stage/"
 install -m 0644 "$here/assets/02-run-chroot.sh" "$stage/"
+if [[ $factory_ssh == 1 ]]; then
+  printf 'openssh-server\n' >> "$stage/00-packages-nr"
+  (umask 077; printf '%s\n' "$factory_password" | openssl passwd -6 -stdin > "$stage/files/factory-password-hash")
+fi
 curl --fail --silent --show-error --location --connect-timeout 15 --max-time 35 --retry 2 \
   "https://audiolounge.app/halo/releases/$HALO_VERSION/halo-daemon-linux-arm64" \
   --output "$stage/files/halo-daemon"
@@ -157,6 +169,11 @@ README
     printf '\nPRIVATE DEBUG BUILD / 私用调试版（不要转发）\n'
     printf 'SSH: ssh halo-admin@PI_IP\nUsername: halo-admin\nInitial password: %s\n' "$debug_password"
     printf 'Replace PI_IP with the Raspberry Pi address shown in your router. Use on a trusted LAN only.\n'
+  elif [[ $factory_ssh == 1 ]]; then
+    printf '\nTROUBLESHOOTING / 故障排查（正常播放不用登录）\n'
+    printf 'SSH: ssh -t halo-admin@PI_IP\nUsername: halo-admin\nFactory password: %s\n' "$factory_password"
+    printf 'Replace PI_IP with the Pi address from your router. Change the factory password at the first login.\n'
+    printf 'Only use this on a trusted local network. Do not forward SSH through your router. Root login is disabled.\n'
   elif [[ -n "$key_line" ]]; then
     printf '\nPRIVATE DEBUG BUILD (do not publish)\nSSH: ssh halo-debug@PI_IP\nAuthentication: your SSH key; no password.\n'
   fi

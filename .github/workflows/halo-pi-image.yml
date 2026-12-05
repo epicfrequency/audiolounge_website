@@ -17,20 +17,48 @@ jobs:
         working-directory: halo/pi-gen-halo
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Build the public configuration, without SSH credentials
-        run: bash pi-gen-halo.sh --docker --output-dir dist
-      - name: Verify the package and public README
+      - name: Build the factory recovery SSH image
+        run: bash pi-gen-halo.sh --docker --factory-ssh --output-dir dist
+      - name: Verify the package and factory SSH configuration
         working-directory: halo/pi-gen-halo/dist
         run: |
+          set -euo pipefail
           sha256sum -c SHA256SUMS
-          xz --test HALO-Pi-ARM64-*.img.xz
-          if grep -Eq 'Initial password:|Username:|PRIVATE DEBUG' README.txt; then
-            echo 'Private login information in release output' >&2
+          grep -qx 'Username: halo-admin' README.txt
+          grep -q '^Factory password:' README.txt
+          if grep -Eq 'Initial password:|PRIVATE DEBUG' README.txt; then
+            echo 'Unexpected private debug credential output' >&2
             exit 1
           fi
+          t=$(mktemp -d); loop=''
+          cleanup() {
+            if mountpoint -q "$t/root"; then sudo umount "$t/root"; fi
+            if [ -n "$loop" ]; then sudo losetup -d "$loop"; fi
+            rm -rf -- "$t"
+          }
+          trap cleanup EXIT
+          mkdir "$t/root"
+          xz -dc HALO-Pi-ARM64-*-factory.img.xz > "$t/inspect.img"
+          loop=$(sudo losetup --find --show --partscan "$t/inspect.img")
+          sudo udevadm settle
+          sudo mount -o ro,noload "${loop}p2" "$t/root"
+          sshcfg="$t/root/etc/ssh/sshd_config.d/00-halo-debug.conf"
+          grep -qx 'PermitRootLogin no' "$sshcfg"
+          grep -qx 'AuthenticationMethods password' "$sshcfg"
+          grep -q '^AllowUsers halo-admin@10.0.0.0/8 ' "$sshcfg"
+          ! grep -qx 'AllowUsers halo-admin' "$sshcfg"
+          sudo awk -F: '
+            $1=="halo-admin" {expired=($2 ~ /^\$6\$/ && $3=="0")}
+            $1=="root" {rootLocked=($2 ~ /^[!*]/)}
+            END {exit !(expired && rootLocked)}
+          ' "$t/root/etc/shadow"
+          test -L "$t/root/etc/systemd/system/multi-user.target.wants/ssh.service"
+          test -L "$t/root/etc/systemd/system/multi-user.target.wants/halo-daemon.service"
+          test -z "$(sudo find "$t/root/etc/ssh" -maxdepth 1 -name 'ssh_host_*_key' -print -quit)"
+          echo 'Factory account expires at first login; root locked; SSH and HALO enabled; no reused host keys'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: HALO-Pi-ARM64-unverified
+          name: HALO-Pi-ARM64-factory-preview
           path: halo/pi-gen-halo/dist/
           compression-level: 0
           if-no-files-found: error

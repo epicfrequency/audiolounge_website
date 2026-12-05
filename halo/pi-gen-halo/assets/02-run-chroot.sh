@@ -6,6 +6,7 @@ usermod --password '!' root
 usermod --password '!' pi
 debug_key=/usr/local/share/halo-image/debug-authorized-key
 debug_hash=/usr/local/share/halo-image/debug-password-hash
+factory_hash=/usr/local/share/halo-image/factory-password-hash
 ssh_debug=0
 if [ -f "$debug_key" ]; then
   ssh_debug=1
@@ -14,6 +15,13 @@ if [ -f "$debug_key" ]; then
   install -d -m 0700 -o halo-debug -g halo-debug /home/halo-debug/.ssh
   install -m 0600 -o halo-debug -g halo-debug "$debug_key" /home/halo-debug/.ssh/authorized_keys
   rm -f "$debug_key"
+elif [ -f "$factory_hash" ]; then
+  ssh_debug=1
+  useradd --create-home --user-group --shell /bin/bash --password '!' halo-admin
+  usermod -aG systemd-journal,audio halo-admin
+  { printf 'halo-admin:'; cat "$factory_hash"; } | chpasswd -e
+  chage -d 0 halo-admin
+  rm -f "$factory_hash"
 elif [ -f "$debug_hash" ]; then
   ssh_debug=1
   useradd --create-home --user-group --shell /bin/bash --password '!' halo-admin

@@ -9,9 +9,10 @@ mode=debug
 while [ "$#" -gt 0 ]; do
   case $1 in
     --release) mode=release; shift ;;
+    --no-ssh) mode=no-ssh; shift ;;
     --output-dir) [ "$#" -ge 2 ] && [ -n "$2" ] || exit 64; out=$2; shift 2 ;;
     -h|--help)
-      echo 'Usage: bash build-on-mac.sh [--release] [--output-dir DIR]'
+      echo 'Usage: bash build-on-mac.sh [--release | --no-ssh] [--output-dir DIR]'
       echo 'Requires Lima 2.x (brew install lima). Defaults to a private password-SSH debug build.'
       exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 64 ;;
@@ -59,11 +60,12 @@ guest bash -c '
   set -e
   cd "$1/src"
   export TMPDIR="$1/tmp"
-  if [ "$2" = debug ]; then
-    bash pi-gen-halo.sh --ssh-password-debug --output-dir "$1/out"
-  else
-    bash pi-gen-halo.sh --output-dir "$1/out"
-  fi
+  case "$2" in
+    debug) bash pi-gen-halo.sh --ssh-password-debug --output-dir "$1/out" ;;
+    release) bash pi-gen-halo.sh --factory-ssh --output-dir "$1/out" ;;
+    no-ssh) bash pi-gen-halo.sh --output-dir "$1/out" ;;
+    *) exit 64 ;;
+  esac
 ' _ "$w" "$mode"
 
 mkdir -p "$out"

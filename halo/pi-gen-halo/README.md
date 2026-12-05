@@ -43,7 +43,7 @@ For a private bench test without SSH keys, the Linux builder needs `openssl`. Ru
 bash pi-gen-halo.sh --ssh-password-debug --output-dir ./password-debug-dist
 ```
 
-This enables SSH and generates a new random password for the `halo-admin` account on every build. After a successful build, the password is in the owner-only `README.txt` alongside the SSH command. It is not printed or included in the image as plaintext. Flash the `-password-debug.img.xz`, connect it to a trusted LAN, and log in with `ssh halo-admin@PI_IP`. Root login is disabled. Do not share the image or its credentials; use the standard SSH-disabled image for public distribution. For a second device, build a new image so it has a different initial password. This option is mutually exclusive with `--ssh-public-key`.
+This enables SSH and generates a new random password for the `halo-admin` account on every build. After a successful build, the password is in the owner-only `README.txt` alongside the SSH command. It is not printed or included in the image as plaintext. Flash the `-password-debug.img.xz`, connect it to a trusted LAN, and log in with `ssh halo-admin@PI_IP`. Root login is disabled. Do not share the image or its credentials; use the documented factory recovery configuration instead for public distribution. For a second device, build a new image so it has a different initial password. This option is mutually exclusive with `--ssh-public-key`.
 
 ## Build from a Mac
 
@@ -60,8 +60,24 @@ private test image has SSH enabled with user `halo-admin` and a fresh random
 initial password written in that README. The Mac home directory is not mounted
 into the VM. Do not upload or publish this folder.
 
-Run `bash build-on-mac.sh --release` for the public configuration with SSH
-disabled and no login information. It uses a separate `release.*` directory.
+Run `bash build-on-mac.sh --release` for the factory recovery SSH configuration.
+Use `--no-ssh` for a build that does not allow any login. Output folders are separate.
 Use `limactl stop halo-image-builder` when you no longer need the VM.
 The first run downloads the Linux guest and build packages; flashing the
 resulting image does not require Lima.
+
+
+## Factory recovery SSH image
+
+```sh
+bash pi-gen-halo.sh --factory-ssh --output-dir ./dist
+```
+
+The normal playback setup does not use SSH. For troubleshooting, the single
+Pi 3/4/5 factory image enables password SSH from private or link-local source
+addresses only. Its README gives the `halo-admin` factory login and the
+interactive SSH command; the first login requires changing the password.
+Root login, SSH forwarding and sudo are not provided. Use only on a trusted
+local network and do not forward the port. This is an alternative to the earlier
+SSH-disabled preview, not a second public download. Before publishing,
+validate the actual first SSH login/password change and headless playback.
