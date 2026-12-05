@@ -87,6 +87,17 @@
 
 <section id="setup" class="section"><div class="guide-shell"><p class="kicker">HALO Setup</p><h2>From a fresh endpoint<br>to music in a few minutes.</h2>
 <p class="guide-intro"><strong>We recommend DietPi for a dedicated HALO Endpoint.</strong> Its lightweight Linux base is a good fit for a small computer beside your DAC. Start with the DietPi steps below; Raspberry Pi OS 64-bit and Ubuntu are also supported.</p>
+<div class="setup-checklist" id="raspberry-pi-image">
+  <h3>Ready-to-flash HALO image for Raspberry Pi</h3>
+  <p>One 64-bit image for Raspberry Pi 3B/3B+, 4B and 5. HALO is included. No monitor, SSH login, or password needed.</p>
+  <p><a class="text-link" href="https://github.com/epicfrequency/audiolounge_website/releases/download/halo-pi-arm64-1.1.1/HALO-Pi-ARM64-1.1.1.img.xz"><strong>Download the HALO image (.img.xz)</strong></a> · <a class="text-link" href="https://github.com/epicfrequency/audiolounge_website/releases/download/halo-pi-arm64-1.1.1/SHA256SUMS">SHA-256 checksum</a></p>
+  <ol>
+    <li>In <a class="text-link" href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>, choose <strong>Use custom</strong> and flash the image to a spare microSD card. This erases the selected card.</li>
+    <li>Connect Ethernet and one USB DAC, then power on the Pi.</li>
+    <li>Open Audio Lounge on the same network and choose <strong>HALO Endpoint</strong> in the output menu.</li>
+  </ol>
+  <p>Already running Linux? The DietPi and manual HALO installation steps below still apply.</p>
+</div>
 <nav class="guide-nav"><a href="#prepare">1. Prepare</a><a href="#ssh">2. SSH</a><a href="#dac">3. Connect DAC</a><a href="#install">4. Install</a><a href="#listen">5. Listen</a><a href="#trouble">Troubleshooting</a></nav>
 
 <div class="guide-block" id="prepare">
