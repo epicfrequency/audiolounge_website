@@ -21,3 +21,35 @@ NETWORK
 
 # No password-based or remote login in the image.
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$ROOTFS_DIR/etc/resolv.conf"
+
+if [[ -f files/debug-authorized-key ]]; then
+  install -D -m 0644 files/debug-authorized-key "$ROOTFS_DIR/usr/local/share/halo-image/debug-authorized-key"
+  install -d "$ROOTFS_DIR/etc/ssh/sshd_config.d" "$ROOTFS_DIR/etc/systemd/system/ssh.service.d"
+  cat > "$ROOTFS_DIR/etc/ssh/sshd_config.d/00-halo-debug.conf" <<'SSH'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+UsePAM yes
+AllowUsers halo-debug
+DisableForwarding yes
+X11Forwarding no
+SSH
+  cat > "$ROOTFS_DIR/etc/systemd/system/halo-ssh-hostkeys.service" <<'UNIT'
+[Unit]
+Description=Generate per-device SSH host keys
+Before=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+RemainAfterExit=yes
+UNIT
+  cat > "$ROOTFS_DIR/etc/systemd/system/ssh.service.d/10-halo-hostkeys.conf" <<'DROPIN'
+[Unit]
+Requires=halo-ssh-hostkeys.service
+After=halo-ssh-hostkeys.service
+DROPIN
+fi
