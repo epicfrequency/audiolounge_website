@@ -64,7 +64,7 @@ if [[ $mode != prepare ]]; then
     [[ ! -e "$out/$f" && ! -L "$out/$f" ]] || { echo "Output exists: $out/$f" >&2; exit 73; }
   done
 fi
-work=$(mktemp -d /tmp/pi-gen-halo.XXXXXX)
+work=$(mktemp -d "${TMPDIR:-/tmp}/pi-gen-halo.XXXXXX")
 cd "$work"
 echo "Working directory: $work"
 git init -q pi-gen
