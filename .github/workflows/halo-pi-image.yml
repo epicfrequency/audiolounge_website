@@ -1,10 +1,5 @@
 name: Build HALO Pi ARM64 preview
 on:
-  push:
-    branches: [halo-pi-gen-arm64]
-    paths:
-      - 'halo/pi-gen-halo/**'
-      - '.github/workflows/halo-pi-image.yml'
   workflow_dispatch:
 permissions:
   contents: read
