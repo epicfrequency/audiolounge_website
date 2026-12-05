@@ -1,0 +1,4 @@
+alsa-utils libasound2t64
+avahi-daemon avahi-utils dbus
+iproute2 systemd-resolved
+raspberrypi-sys-mods
