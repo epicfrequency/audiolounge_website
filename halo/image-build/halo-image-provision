@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+# Only use packages authenticated and bundled at build time.
+if ! [[ -e /var/lib/halo-image/provisioned ]]; then
+  (cd /usr/local/lib/halo-image/packages && sha256sum -c SHA256SUMS)
+  dpkg --force-confold -i /usr/local/lib/halo-image/packages/*.deb
+  getent group audio >/dev/null || groupadd --system audio
+  id -u halo >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin halo
+  mkdir -p /var/lib/halo-image
+  touch /var/lib/halo-image/provisioned
+fi
+systemctl start dbus.service
+systemctl start avahi-daemon.service
