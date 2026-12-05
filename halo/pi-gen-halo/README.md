@@ -24,3 +24,13 @@ bash test-stage.sh /tmp/pi-gen-halo.XXXXXX/pi-gen  # substitute printed path
 Flash the same verified image to a spare SD card, attach Ethernet and one USB DAC, and power on. A single USB DAC is selected automatically; HDMI and capture-only devices are ignored. The App lists the endpoint after the daemon starts listening. If there are multiple USB playback routes, either leave one connected or put an ALSA card ID and PCM number (example: `UA4,0`) on one line in `halo-dac.txt` on the boot partition. No display or login should be needed.
 
 Before marketing compatibility or publishing, perform the full native build and measure the compressed output, then boot that exact image on Pi 3, Pi 4 and Pi 5. Verify wired DHCP, mDNS, no default login or SSH, PCM and compatible DoP/Native DSD, and DAC late connect/reconnect. Verify Pi 3 high-rate playback separately before promising it. Verify applicable package distribution notices and release asset checksums.
+
+## Optional SSH debug image
+
+The standard image has SSH disabled. To make a private test image, pass an OpenSSH public key (.pub), never a private key:
+
+```sh
+bash pi-gen-halo.sh --ssh-public-key ~/.ssh/id_ed25519.pub --output-dir ./debug-dist
+```
+
+This produces a distinct `-ssh-debug.img.xz`. Connect over the local network as `halo-debug` using the Pi's address from your router. Password and root authentication are disabled; the account can read the system journal without root. Host keys are generated on the Pi, not shared across images. Use `journalctl -u halo-daemon -b --no-pager` and `aplay -l` for diagnostics. Do not publish an image with a developer's public key installed.
