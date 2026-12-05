@@ -1,0 +1,27 @@
+[Unit]
+Description=HALO Endpoint with automatic USB DAC selection
+Requires=avahi-daemon.service
+After=avahi-daemon.service network.target sound.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/halo-image/halo-image-run
+Restart=on-failure
+RestartSec=3
+User=halo
+Group=halo
+SupplementaryGroups=audio
+AmbientCapabilities=CAP_SYS_NICE
+CapabilityBoundingSet=CAP_SYS_NICE
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+RuntimeDirectory=halo-daemon
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DeviceAllow=char-alsa rw
+PrivateDevices=no
+
+[Install]
+WantedBy=multi-user.target
