@@ -1,0 +1,10 @@
+[Unit]
+Description=Prepare bundled HALO runtime
+After=local-fs.target dietpi-firstboot.service dietpi-postboot.service
+Before=halo-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/halo-image/halo-image-provision
+RemainAfterExit=yes
+TimeoutStartSec=180
