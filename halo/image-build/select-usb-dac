@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+root=${1:-/proc/asound}
+pin=${2:-/boot/firmware/halo-dac.txt}
+filter=""
+if [[ -f "$pin" ]]; then
+  filter=$(tr -d '\r' < "$pin")
+  [[ -z "$filter" || "$filter" =~ ^[a-zA-Z0-9_-]+,[0-9]+$ ]] || exit 4
+fi
+shopt -s nullglob
+candidates=()
+for c in "$root"/card[0-9]*; do
+  [[ -f "$c/usbid" && -r "$c/id" ]] || continue
+  read -r id < "$c/id" || continue
+  [[ "$id" =~ ^[a-zA-Z0-9_-]+$ ]] || continue
+  for pcm in "$c"/pcm*p; do
+    [[ -d "$pcm" ]] || continue
+    n=${pcm##*/pcm}
+    n=${n%p}
+    [[ "$n" =~ ^[0-9]+$ ]] || continue
+    [[ -z "$filter" || "$id,$n" == "$filter" ]] || continue
+    candidates+=("hw:$id,$n")
+  done
+done
+case ${#candidates[@]} in
+  0) exit 2;;
+  1) printf '%s\n' "${candidates[0]}";;
+  *) exit 3;;
+esac
