@@ -44,3 +44,24 @@ bash pi-gen-halo.sh --ssh-password-debug --output-dir ./password-debug-dist
 ```
 
 This enables SSH and generates a new random password for the `halo-admin` account on every build. After a successful build, the password is in the owner-only `README.txt` alongside the SSH command. It is not printed or included in the image as plaintext. Flash the `-password-debug.img.xz`, connect it to a trusted LAN, and log in with `ssh halo-admin@PI_IP`. Root login is disabled. Do not share the image or its credentials; use the standard SSH-disabled image for public distribution. For a second device, build a new image so it has a different initial password. This option is mutually exclusive with `--ssh-public-key`.
+
+## Build from a Mac
+
+Install [Lima](https://lima-vm.io/docs/installation/) once (2.x): `brew install lima`.
+From this directory, run:
+
+```sh
+bash build-on-mac.sh
+```
+
+This creates or reuses a dedicated Debian VM and returns the image, SHA-256
+checksum and owner-only `README.txt` under `halo-mac-dist/debug.*`. The
+private test image has SSH enabled with user `halo-admin` and a fresh random
+initial password written in that README. The Mac home directory is not mounted
+into the VM. Do not upload or publish this folder.
+
+Run `bash build-on-mac.sh --release` for the public configuration with SSH
+disabled and no login information. It uses a separate `release.*` directory.
+Use `limactl stop halo-image-builder` when you no longer need the VM.
+The first run downloads the Linux guest and build packages; flashing the
+resulting image does not require Lima.
