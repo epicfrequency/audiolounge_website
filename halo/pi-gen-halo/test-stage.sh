@@ -22,6 +22,19 @@ if [[ -f files/debug-authorized-key ]]; then
   grep -qx 'PermitRootLogin no' "$config"
   grep -qx 'PasswordAuthentication no' "$config"
   grep -qx 'Requires=halo-ssh-hostkeys.service' "$tmp/root/etc/systemd/system/ssh.service.d/10-halo-hostkeys.conf"
+elif [[ -f files/debug-password-hash ]]; then
+  grep -qx openssh-server 00-packages-nr
+  hash="$tmp/root/usr/local/share/halo-image/debug-password-hash"
+  cmp files/debug-password-hash "$hash"
+  test "$(stat -c '%a' "$hash")" = 600
+  grep -q '^\$6\$' "$hash"
+  config="$tmp/root/etc/ssh/sshd_config.d/00-halo-debug.conf"
+  grep -qx 'AllowUsers halo-admin' "$config"
+  grep -qx 'AuthenticationMethods password' "$config"
+  grep -qx 'PermitRootLogin no' "$config"
+  grep -qx 'PubkeyAuthentication no' "$config"
+  grep -qx 'PasswordAuthentication yes' "$config"
+  grep -qx 'Requires=halo-ssh-hostkeys.service' "$tmp/root/etc/systemd/system/ssh.service.d/10-halo-hostkeys.conf"
 else
   ! grep -qx openssh-server 00-packages-nr
   test ! -e "$tmp/root/etc/ssh/sshd_config.d/00-halo-debug.conf"
