@@ -1,0 +1,44 @@
+#!/bin/bash
+set -u
+endpoint=/usr/local/lib/halo-image/select-usb-dac
+port=5555
+serial=$(tr -cd '0-9a-fA-F' < /etc/machine-id)
+[[ ${#serial} -ge 8 ]] || exit 1
+name="HALO Endpoint ${serial:0:8}"
+daemon= pub= previous=
+cleanup() {
+  if [[ -n "$pub" ]]; then kill "$pub" 2>/dev/null || true; wait "$pub" 2>/dev/null || true; pub=; fi
+  if [[ -n "$daemon" ]]; then kill "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true; daemon=; fi
+}
+trap 'exit 0' TERM INT
+trap cleanup EXIT
+while true; do
+  if route=$("$endpoint"); then
+    if [[ "$previous" != "$route" ]]; then printf 'Selected USB output: %s\n' "$route"; fi
+    previous=$route
+    /usr/local/bin/halo-daemon "$route" "$port" &
+    daemon=$!
+    for ((i=0;i<20;i++)); do
+      kill -0 "$daemon" 2>/dev/null || break
+      if ss -H -ltn "sport = :$port" | grep -q .; then
+        avahi-publish-service "$name" _halo._tcp "$port" proto_version=1 &
+        pub=$!
+        break
+      fi
+      sleep .25
+    done
+    while [[ -n "$pub" ]] && kill -0 "$daemon" "$pub" 2>/dev/null && [[ "$("$endpoint" 2>/dev/null)" == "$route" ]]; do sleep 2; done
+    cleanup
+  else
+    rc=$?
+    if [[ "$previous" != "$rc" ]]; then
+      case $rc in
+        2) echo 'Waiting for a USB playback device';;
+        3) echo 'Multiple USB playback devices; unplug extras or set halo-dac.txt';;
+        *) echo 'Invalid halo-dac.txt; expected ALSA ID and PCM number, e.g. DAC,0';;
+      esac
+    fi
+    previous=$rc
+  fi
+  sleep 2
+done
