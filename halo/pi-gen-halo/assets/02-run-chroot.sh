@@ -5,12 +5,23 @@ id -u halo >/dev/null 2>&1 || useradd --system --user-group --no-create-home --s
 usermod --password '!' root
 usermod --password '!' pi
 debug_key=/usr/local/share/halo-image/debug-authorized-key
+debug_hash=/usr/local/share/halo-image/debug-password-hash
+ssh_debug=0
 if [ -f "$debug_key" ]; then
+  ssh_debug=1
   useradd --create-home --user-group --shell /bin/bash --password '!' halo-debug
   usermod -aG systemd-journal,audio halo-debug
   install -d -m 0700 -o halo-debug -g halo-debug /home/halo-debug/.ssh
   install -m 0600 -o halo-debug -g halo-debug "$debug_key" /home/halo-debug/.ssh/authorized_keys
   rm -f "$debug_key"
+elif [ -f "$debug_hash" ]; then
+  ssh_debug=1
+  useradd --create-home --user-group --shell /bin/bash --password '!' halo-admin
+  usermod -aG systemd-journal,audio halo-admin
+  { printf 'halo-admin:'; cat "$debug_hash"; } | chpasswd -e
+  rm -f "$debug_hash"
+fi
+if [ "$ssh_debug" = 1 ]; then
   # Configuration sanity check before discarding the builder's host keys.
   mkdir -p /run/sshd
   ssh-keygen -A
