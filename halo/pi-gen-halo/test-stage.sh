@@ -1,0 +1,32 @@
+#!/bin/bash
+# No sudo: exercise the staged payload against a temporary root and fake ALSA devices.
+set -euo pipefail
+[[ $# == 1 ]] || { echo 'Usage: bash test-stage.sh PREPARED_PI_GEN_DIR' >&2; exit 64; }
+cd "$1/stage-halo/00-endpoint"
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/root"
+ROOTFS_DIR="$tmp/root" ./01-run.sh
+cmp files/halo-daemon "$tmp/root/usr/local/bin/halo-daemon"
+test -x "$tmp/root/usr/local/bin/halo-daemon"
+test -x "$tmp/root/usr/local/lib/halo-image/halo-image-run"
+grep -qx 'Requires=avahi-daemon.service' "$tmp/root/etc/systemd/system/halo-daemon.service"
+grep -qx DHCP=yes "$tmp/root/etc/systemd/network/20-halo-wired.network"
+test "$(readlink "$tmp/root/etc/resolv.conf")" = /run/systemd/resolve/stub-resolv.conf
+
+asound="$tmp/asound"; pin="$tmp/pin"; pick="$tmp/root/usr/local/lib/halo-image/select-usb-dac"
+mkdir -p "$asound/card0/pcm0p" "$asound/card1/pcm0c"
+echo HDMI > "$asound/card0/id"
+echo Recorder > "$asound/card1/id"
+touch "$asound/card1/usbid"
+expect_rc() { local rc=0; "$pick" "$asound" "$pin" >/dev/null || rc=$?; [[ $rc == "$1" ]]; }
+expect_rc 2
+mkdir -p "$asound/card2/pcm0p"; echo UA4 > "$asound/card2/id"; touch "$asound/card2/usbid"
+test "$("$pick" "$asound" "$pin")" = hw:UA4,0
+mkdir -p "$asound/card3/pcm0p"; echo DAC > "$asound/card3/id"; touch "$asound/card3/usbid"
+expect_rc 3
+printf 'DAC,0\r\n' > "$pin"
+test "$("$pick" "$asound" "$pin")" = hw:DAC,0
+rm -rf "$asound/card3"
+expect_rc 2
+echo default > "$pin"; expect_rc 4
+echo 'PASS: overlay, wired DHCP, and USB DAC selection (absent, capture-only, single, multiple, pinned, unplugged, invalid).'
