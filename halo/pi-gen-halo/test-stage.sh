@@ -13,6 +13,20 @@ grep -qx 'Requires=avahi-daemon.service' "$tmp/root/etc/systemd/system/halo-daem
 grep -qx DHCP=yes "$tmp/root/etc/systemd/network/20-halo-wired.network"
 test "$(readlink "$tmp/root/etc/resolv.conf")" = /run/systemd/resolve/stub-resolv.conf
 
+if [[ -f files/debug-authorized-key ]]; then
+  grep -qx openssh-server 00-packages-nr
+  cmp files/debug-authorized-key "$tmp/root/usr/local/share/halo-image/debug-authorized-key"
+  config="$tmp/root/etc/ssh/sshd_config.d/00-halo-debug.conf"
+  grep -qx 'AllowUsers halo-debug' "$config"
+  grep -qx 'AuthenticationMethods publickey' "$config"
+  grep -qx 'PermitRootLogin no' "$config"
+  grep -qx 'PasswordAuthentication no' "$config"
+  grep -qx 'Requires=halo-ssh-hostkeys.service' "$tmp/root/etc/systemd/system/ssh.service.d/10-halo-hostkeys.conf"
+else
+  ! grep -qx openssh-server 00-packages-nr
+  test ! -e "$tmp/root/etc/ssh/sshd_config.d/00-halo-debug.conf"
+fi
+
 asound="$tmp/asound"; pin="$tmp/pin"; pick="$tmp/root/usr/local/lib/halo-image/select-usb-dac"
 mkdir -p "$asound/card0/pcm0p" "$asound/card1/pcm0c"
 echo HDMI > "$asound/card0/id"
