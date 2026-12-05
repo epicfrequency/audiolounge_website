@@ -10,7 +10,7 @@ Use a Debian-family Linux build machine or VM with working privileged loop mount
 bash pi-gen-halo.sh --output-dir ./dist
 ```
 
-Alternatively, on Linux with a local Docker daemon that supports privileged containers, pass `--docker`. The script does not write to any physical storage or publish files. Output: `HALO-Pi-ARM64-1.1.1.img.xz`, `SHA256SUMS`, and the package inventory `.info`. Output files cannot already exist. The printed scratch directory is kept for logs. The pi-gen revision and HALO binary are pinned; APT package revisions follow upstream mirrors.
+Alternatively, on Linux with a local Docker daemon that supports privileged containers, pass `--docker`. The script does not write to any physical storage or publish files. Output: `HALO-Pi-ARM64-1.1.1.img.xz`, `SHA256SUMS`, a quick-start `README.txt`, and the package inventory `.info`. Output files cannot already exist. The printed scratch directory is kept for logs. The pi-gen revision and HALO binary are pinned; APT package revisions follow upstream mirrors.
 
 No-root preparation test:
 
@@ -34,3 +34,13 @@ bash pi-gen-halo.sh --ssh-public-key ~/.ssh/id_ed25519.pub --output-dir ./debug-
 ```
 
 This produces a distinct `-ssh-debug.img.xz`. Connect over the local network as `halo-debug` using the Pi's address from your router. Password and root authentication are disabled; the account can read the system journal without root. Host keys are generated on the Pi, not shared across images. Use `journalctl -u halo-daemon -b --no-pager` and `aplay -l` for diagnostics. Do not publish an image with a developer's public key installed.
+
+## Optional password debug image
+
+For a private bench test without SSH keys, the Linux builder needs `openssl`. Run:
+
+```sh
+bash pi-gen-halo.sh --ssh-password-debug --output-dir ./password-debug-dist
+```
+
+This enables SSH and generates a new random password for the `halo-admin` account on every build. After a successful build, the password is in the owner-only `README.txt` alongside the SSH command. It is not printed or included in the image as plaintext. Flash the `-password-debug.img.xz`, connect it to a trusted LAN, and log in with `ssh halo-admin@PI_IP`. Root login is disabled. Do not share the image or its credentials; use the standard SSH-disabled image for public distribution. For a second device, build a new image so it has a different initial password. This option is mutually exclusive with `--ssh-public-key`.
