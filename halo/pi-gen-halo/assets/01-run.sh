@@ -22,18 +22,33 @@ NETWORK
 # No password-based or remote login in the image.
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$ROOTFS_DIR/etc/resolv.conf"
 
+ssh_user=
 if [[ -f files/debug-authorized-key ]]; then
   install -D -m 0644 files/debug-authorized-key "$ROOTFS_DIR/usr/local/share/halo-image/debug-authorized-key"
+  ssh_user=halo-debug
+  ssh_password=no
+  ssh_pubkey=yes
+  ssh_method=publickey
+elif [[ -f files/debug-password-hash ]]; then
+  install -D -m 0600 files/debug-password-hash "$ROOTFS_DIR/usr/local/share/halo-image/debug-password-hash"
+  ssh_user=halo-admin
+  ssh_password=yes
+  ssh_pubkey=no
+  ssh_method=password
+fi
+if [[ -n "$ssh_user" ]]; then
   install -d "$ROOTFS_DIR/etc/ssh/sshd_config.d" "$ROOTFS_DIR/etc/systemd/system/ssh.service.d"
-  cat > "$ROOTFS_DIR/etc/ssh/sshd_config.d/00-halo-debug.conf" <<'SSH'
+  cat > "$ROOTFS_DIR/etc/ssh/sshd_config.d/00-halo-debug.conf" <<SSH
 PermitRootLogin no
-PasswordAuthentication no
+PasswordAuthentication $ssh_password
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
-PubkeyAuthentication yes
-AuthenticationMethods publickey
+PubkeyAuthentication $ssh_pubkey
+AuthenticationMethods $ssh_method
 UsePAM yes
-AllowUsers halo-debug
+AllowUsers $ssh_user
+MaxAuthTries 3
+LoginGraceTime 20
 DisableForwarding yes
 X11Forwarding no
 SSH
