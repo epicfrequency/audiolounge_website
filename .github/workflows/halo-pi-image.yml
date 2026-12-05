@@ -1,0 +1,37 @@
+name: Build HALO Pi ARM64 preview
+on:
+  push:
+    branches: [halo-pi-gen-arm64]
+    paths:
+      - 'halo/pi-gen-halo/**'
+      - '.github/workflows/halo-pi-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: halo/pi-gen-halo
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build the public configuration, without SSH credentials
+        run: bash pi-gen-halo.sh --docker --output-dir dist
+      - name: Verify the package and public README
+        working-directory: halo/pi-gen-halo/dist
+        run: |
+          sha256sum -c SHA256SUMS
+          xz --test HALO-Pi-ARM64-*.img.xz
+          if grep -Eq 'Initial password:|Username:|PRIVATE DEBUG' README.txt; then
+            echo 'Private login information in release output' >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HALO-Pi-ARM64-unverified
+          path: halo/pi-gen-halo/dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
