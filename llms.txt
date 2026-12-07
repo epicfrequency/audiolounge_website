@@ -1,6 +1,6 @@
 # Audio Lounge
 
-> Audio Lounge is a music player for people who own and care about their music. Audio Lounge 1.1.7 is available for Mac, and Audio Lounge Air 1.1.7 is available for iPad, iPhone and iPhone Duo.
+> Audio Lounge is a music player for people who own and care about their music. Audio Lounge 2.0.0 for Mac and Audio Lounge Air 2.0.0 for iPhone and iPad turn Apple devices into Hi-Fi digital audio transports. Explore your full library and preview the first 30 seconds of any track for free. A one-time purchase per app unlocks unlimited playback. No subscriptions.
 
 ## Official pages
 
@@ -20,16 +20,21 @@
 
 ## Product facts
 
-- Remote Mode in 1.1.7 lets you control Audio Lounge on your Mac from Audio Lounge Air on iPhone or iPad.
+- Universal Host & Remote Control in 2.0 lets Mac, iPhone and iPad act as either playback hosts or remote controllers on the same local network. No separate remote app is required.
+- Ambient Display includes album artwork and animated screen savers; Stay Awake is available on supported platforms.
+- Library Explore offers artwork mosaics by genre, artist, composer and audio format.
+- Context-aware Auto DJ offers Taste, Sequential and Shuffle strategies.
+- Output Device Lock is macOS only.
+- iPhone and iPad can browse, scan and play directly from connected USB storage without copying music into the app.
+- Advanced DoP includes configurable DAC warm-up and cool-down, continuous output during compatible track changes and seeking, and a built-in Playback Guide.
 - Version 1.1.5 introduces Folder View with intelligent album recognition, artwork, metadata, SACD and multi-disc grouping, and independent Grid and List layouts.
 - Folder View shares album details, favorites, filters, and playback features with Library View and uses optimized album rendering, artwork caching, and incremental loading.
-- Audio Lounge Air 1.1.7 continues to polish iPhone and iPhone Duo support, including the adaptive interface and hinge-aware Duo experience.
 
 - Audio Lounge organizes and plays a listener's own music library on Mac.
 - Audio Lounge Air brings the full Audio Lounge experience to iPad, iPhone and iPhone Duo and is available from https://apps.apple.com/us/app/audio-lounge-air/id6797962758.
 - Supported formats include FLAC, ALAC, WAV, AIFF, APE, WavPack, AAC, MP3, CUE, DSF, DFF, and SACD ISO.
 - Audio Lounge reads SACD ISO directly and decompresses DST-compressed SACD audio on Mac and iPad; extraction to DSF is not required.
-- Audio Lounge supports gapless playback, automatic sample-rate matching, optional PCM upsampling, and Native DSD or DoP output with compatible USB DACs.
+- Audio Lounge supports gapless playback, automatic sample-rate matching, optional PCM upsampling, and DoP output with compatible USB DACs, or Native DSD over HALO with compatible endpoints and DACs.
 - SMB Direct connects Audio Lounge directly to a NAS or SMB share.
 - HALO is Audio Lounge's high-resolution local-network audio path to a lightweight Linux endpoint beside a USB DAC.
 - HALO supports bit-perfect PCM, DoP, optional PCM upsampling, and Native DSD up to DSD512 with compatible endpoint hardware and DACs.

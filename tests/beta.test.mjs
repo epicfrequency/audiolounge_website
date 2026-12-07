@@ -94,7 +94,7 @@ test('existing static assets and HALO analytics preserve behavior', async () => 
   await worker.fetch(new Request('https://audiolounge.app/halo/releases/v1/halo-daemon-linux-arm64',{headers:{range:'bytes=0-10'}}),env); assert.equal(points.length,1);
 });
 test('existing home metadata and purchase links preserved, client has no invitation links', () => {
-  const home = readFileSync(new URL('../index.html',import.meta.url),'utf8'); assert.match(home,/href="https:\/\/audiolounge.app\/"/); assert.match(home,/id6767935421/); assert.match(home,/id6797962758/); assert.match(home,/Join the Beta Program/);
+  const home = readFileSync(new URL('../index.html',import.meta.url),'utf8'); assert.match(home,/href="https:\/\/audiolounge.app\/"/); assert.match(home,/id6767935421/); assert.match(home,/id6797962758/); assert.match(home,/href="\/beta\/"/); assert.doesNotMatch(home,/Sneak Peek|Beta Testers Wanted/);
   for (const path of ['../beta/index.html','../js/beta.js']) assert.doesNotMatch(readFileSync(new URL(path,import.meta.url),'utf8'),/testflight\.apple\.com|RESEND_API_KEY|TESTFLIGHT_MAC_URL|TURNSTILE_SECRET_KEY/);
 });
 
