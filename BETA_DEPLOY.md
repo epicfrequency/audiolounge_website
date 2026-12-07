@@ -1,4 +1,4 @@
-# Audio Lounge 2.0 Beta operations
+# Audio Lounge 2.1 Beta operations
 
 The existing Worker serves static assets and `/api/beta/*`. No build or new application dependencies are required. HALO analytics and FeedbackBoard migration history are retained. Production deploys automatically from Git-connected main. The production binding commit was deployed successfully through Workers Builds; runtime configuration was saved through the Cloudflare dashboard.
 

@@ -26,7 +26,7 @@ for (const platform of ['macos','ios','both']) test(`${platform} invitation, dat
   const response = await betaAPI(request({ ...valid(), platform }), env, mail.fn);
   assert.equal(response.status, 200); const body = await response.text(); assert.equal(JSON.parse(body).status, 'sent'); assert.doesNotMatch(body, /testflight|secret/i);
   assert.equal(mail.sent.length, 1); const item = mail.sent[0];
-  assert.equal(item.from, 'Audio Lounge Beta Program <beta@audiolounge.app>'); assert.equal(item.reply_to,'support@audiolounge.app'); assert.equal(item.subject,'Your Audio Lounge 2.0 Beta Invitation');
+  assert.equal(item.from, 'Audio Lounge Beta Program <beta@audiolounge.app>'); assert.equal(item.reply_to,'support@audiolounge.app'); assert.equal(item.subject,'Your Audio Lounge 2.1 Beta Invitation');
   assert.equal(item.text.includes(env.TESTFLIGHT_MAC_URL), platform !== 'ios'); assert.equal(item.text.includes(env.TESTFLIGHT_IOS_URL), platform !== 'macos');
   assert.match(item.text, /You will not be charged/); assert.match(item.html, /Existing App Store purchases remain valid/);
   const row = await env.BETA_DB.prepare('SELECT * FROM beta_applications').first(); assert.equal(row.email,'listener@example.com'); assert.equal(row.platform,platform); assert.equal(row.email_status,'sent'); assert.equal(row.agreed,1); assert.equal(row.agreement_version,AGREEMENT); assert.equal(JSON.parse(row.answers).dac,'Built-in Audio'); assert.ok(row.created_at); assert.ok(row.sent_at);
