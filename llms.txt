@@ -12,6 +12,17 @@
 - [Help](https://audiolounge.app/help/): Support information.
 - [Blog](https://audiolounge.app/blog/): Product essays and release background.
 
+## Audio Lounge 2.0 tutorials
+
+- [How to Use Auto DJ in Audio Lounge 2.0](https://audiolounge.app/guides/use-auto-dj/): Use Taste, Sequential and Shuffle, choose Album or Track, set a contextual scope and control Auto DJ remotely.
+- [How to Set Up Two-Way Host & Remote Control](https://audiolounge.app/guides/universal-host-remote-control/): Use Mac, iPhone or iPad as an Audio Lounge host or remote. Learn both directions, role switching, audio setup and connection troubleshooting.
+- [How to Use Library Explore](https://audiolounge.app/guides/library-explore/): Explore Audio Lounge artwork mosaics, genre, artist and composer views, format statistics and contextual Auto DJ.
+- [How to Set Up DoP Playback with a USB DAC](https://audiolounge.app/guides/dop-playback/): Set up DoP in Audio Lounge 2.0, understand Integer Direct, DAC compatibility, warm-up and cool-down, continuous output and PCM fallback.
+- [How to Use Ambient Display & Stay Awake](https://audiolounge.app/guides/ambient-display-stay-awake/): Configure Artwork Gallery and Dim Logo, preview full screen, set screen saver timing and understand foreground host availability.
+- [How to Play Music from Local Folders & USB Drives](https://audiolounge.app/guides/local-usb-music/): Add local music and external USB storage to Audio Lounge on Mac, iPhone and iPad without copying the library into the app.
+- [How to Use Output Device Lock on Mac](https://audiolounge.app/guides/output-device-lock/): Keep Audio Lounge local playback on a preferred Mac output, understand disconnect behavior and distinguish the feature from iPhone and iPad routing.
+- [How to Read Playback Details & Audio Path](https://audiolounge.app/guides/playback-details/): Read the source format, processing, output device and sample rate in Audio Lounge, including USB DAC, DoP and HALO playback.
+
 ## Technical guides
 
 - [How to play SACD ISO on Mac and iPad](https://audiolounge.app/guides/play-sacd-iso-mac-ipad/): Direct SACD ISO playback with Audio Lounge, including DST decoding, Native DSD, NAS and iPad workflows.

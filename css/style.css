@@ -1760,3 +1760,8 @@ body{overflow-x:hidden}
 .platform-previews{grid-template-columns:13.38fr 9.75fr 3.1fr;max-width:1120px;margin-inline:auto}
 .download-panel a:not(.button){color:#8cc6ff}
 @media(max-width:700px){.platform-previews{grid-template-columns:1fr 1fr}.platform-previews .iphone-teaser-preview-standard{grid-column:1/-1;width:26%;max-width:140px}.iphone-teaser-headline{padding-top:64px}.download-choice>div{padding:28px}.download-choice h2{font-size:34px}.download-panel{padding:64px 22px}}
+
+/* Feature cards keep a visible, consistently placed path to their full guide. */
+.release-story-card{display:flex;flex-direction:column;min-width:0}
+.release-story-card .text-link{display:block;padding-top:22px;font-size:16px;line-height:1.5}
+.release-story-card .text-link:focus-visible{outline:2px solid var(--blue);outline-offset:5px;border-radius:3px}

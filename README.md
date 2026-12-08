@@ -73,3 +73,21 @@ Production deploy uses the Git-connected `main` branch (see `BETA_DEPLOY.md`).
 Retain all existing bindings,
 cron configuration, secrets, HALO assets and beta routes. Do not trigger beta
 signups or send promotional mail during release verification.
+
+## Feature tutorials
+
+Current 2.0 how-to articles live under `guides/`: `use-auto-dj`,
+`universal-host-remote-control`, `library-explore`, `dop-playback`,
+`ambient-display-stay-awake`, `local-usb-music`, `output-device-lock` and
+`playback-details`. Homepage cards link directly to each tutorial; `guides/index.html`,
+`sitemap.xml` and `llms.txt` expose them for discovery. Earlier Auto DJ and Remote
+articles retain their URLs and point readers to the current instructions.
+
+Tutorial instructions were checked against the current native UI and behavior:
+`AutoDJMenuControl` and the Auto DJ coordinator (captured scope and stopping),
+`ContentView` and `RemoteControlView` (role switching and host settings),
+`LibraryBrowserViews` (Explore analysis and context), `LibrarySettingsView`
+(screen saver settings), `PlaybackDevelopmentSection` (DoP, local output lock),
+`LibraryScanSource` (USB folder access), and `SleepPreventionCoordinator`.
+Homepage trial copy leads with free exploration and one-time unlock; exact
+preview limitations remain on the download page and in structured offer data.
