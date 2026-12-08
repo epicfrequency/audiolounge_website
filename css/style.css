@@ -1756,10 +1756,10 @@ body{overflow-x:hidden}
   color: #fff;
 }
 
-/* 2.0: retain the existing preview system with the three current platforms. */
-.platform-previews{grid-template-columns:13.38fr 9.75fr 3.1fr;max-width:1120px;margin-inline:auto}
+/* Keep all four original platform previews, including iPhone Duo. */
+.platform-previews{grid-template-columns:13.38fr 9.75fr 5.4fr 3.1fr;max-width:1120px;margin-inline:auto}
 .download-panel a:not(.button){color:#8cc6ff}
-@media(max-width:700px){.platform-previews{grid-template-columns:1fr 1fr}.platform-previews .iphone-teaser-preview-standard{grid-column:1/-1;width:26%;max-width:140px}.iphone-teaser-headline{padding-top:64px}.download-choice>div{padding:28px}.download-choice h2{font-size:34px}.download-panel{padding:64px 22px}}
+@media(max-width:700px){.platform-previews{grid-template-columns:1fr 1fr}.platform-previews .iphone-teaser-preview-standard{width:23.17%}.iphone-teaser-headline{padding-top:64px}.download-choice>div{padding:28px}.download-choice h2{font-size:34px}.download-panel{padding:64px 22px}}
 
 /* Feature cards keep a visible, consistently placed path to their full guide. */
 .release-story-card{display:flex;flex-direction:column;min-width:0}
