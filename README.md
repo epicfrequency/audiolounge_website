@@ -89,5 +89,6 @@ Tutorial instructions were checked against the current native UI and behavior:
 `LibraryBrowserViews` (Explore analysis and context), `LibrarySettingsView`
 (screen saver settings), `PlaybackDevelopmentSection` (DoP, local output lock),
 `LibraryScanSource` (USB folder access), and `SleepPreventionCoordinator`.
-Homepage trial copy leads with free exploration and one-time unlock; exact
-preview limitations remain on the download page and in structured offer data.
+Homepage and tutorial CTAs use direct Download messaging with one-time purchase
+terms. Exact preview limitations remain on the download page and in structured
+offer data. Avoid free-trial promotional copy on the homepage and tutorials.
