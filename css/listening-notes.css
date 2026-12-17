@@ -5,10 +5,11 @@
   margin: .25rem 0 1.5rem;
   font-size: clamp(1.75rem, 3.6vw, 3rem);
   letter-spacing: -.035em;
+  text-wrap: balance;
 }
 .listening-notes-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 .listening-note {
@@ -30,12 +31,14 @@
   margin: 0 0 1.15rem;
   font-size: clamp(1.18rem, 2vw, 1.5rem);
   line-height: 1.45;
+  text-wrap: pretty;
 }
 .listening-note blockquote p { margin: 0; }
 .listening-note figcaption {
   margin-top: auto;
   color: var(--muted, #555);
   line-height: 1.55;
+  text-wrap: pretty;
 }
 .listening-note figcaption a {
   display: inline-block;
@@ -43,6 +46,6 @@
   text-decoration: underline;
   text-underline-offset: .16em;
 }
-@media (max-width: 700px) {
+@media (max-width: 920px) {
   .listening-notes-grid { grid-template-columns: minmax(0, 1fr); }
 }
