@@ -14,8 +14,10 @@
 <p>That success made me want to take HALO further. Many Audio Lounge users already have a Mac connected to their DAC. Why should they need a separate Linux computer to enjoy Native DSD? With HALO 2.0, I wanted the same HALO experience on the Mac itself, with direct access to the USB DAC and true Native DSD without DoP.</p>
 <p>That is why this is 2.0: HALO is no longer limited to a Linux endpoint. An Apple Silicon Mac can now serve as the endpoint, whether playing locally or receiving music over the home network.</p>
 <div class="journey"><div><b>HALO 1.1.1</b><p>Native DSD over the home network, with a Linux endpoint.</p></div><div><b>HALO 2.0 on Mac</b><p>Native DSD directly from an Apple Silicon Mac, experimental beta.</p></div></div>
-<h2>Why direct USB?</h2>
-<p>Core Audio is a very capable audio system, and Hog Mode is useful for exclusive access to its playback path. But for this project I wanted something different: access to the USB audio device itself, with the ability to send Native DSD without a DoP carrier.</p>
+<h2>Beyond Core Audio and Hog Mode</h2>
+<p>Audio Lounge already supports automatic sample-rate matching, bit-perfect PCM playback and bit-perfect DSD over PCM (DoP) through Core Audio on macOS, with compatible USB DACs. I was happy with the results, but there was still one limitation: Native DSD.</p>
+<p>Core Audio’s Hog Mode provides exclusive access to the audio device at the Core Audio level. It does not change the formats available through the standard USB audio path. Hog Mode alone cannot enable Native DSD playback.</p>
+<p>HALO 2.0 goes one level further: <strong>exclusive access to the USB audio device itself</strong>, bypassing Core Audio for USB playback. With a compatible DAC, HALO sends the original one-bit DSD stream directly in its native USB format, without DoP encapsulation or conversion to PCM.</p>
 <p>DoP is a perfectly valid way to carry DSD without converting it to PCM. Its carrier rate, however, can limit which DSD rates a DAC can accept. Native DSD is a different way of transporting the same one-bit audio. The goal of HALO 2.0 is format support and control of the output path, not a claim that Native DSD necessarily sounds better than DoP.</p>
 <p>The biggest challenge was making sure the DAC recognized the right format, sustained playback reliably, and handled format changes safely. Testing my UA4 showed me how much device initialization can matter. That is why I want to test more DACs before claiming broad compatibility.</p>
 <h2>DSD512 on a Mac</h2>
