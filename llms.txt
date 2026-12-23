@@ -14,7 +14,9 @@
 - [Play SACD ISO on Mac, iPhone and iPad](https://audiolounge.app/guides/play-sacd-iso-mac-ipad/): Direct playback of the original disc image from SMB, local storage or USB, including DST-compressed SACD ISO.
 - [Play music from a NAS](https://audiolounge.app/guides/play-music-from-nas-mac-ipad/): Connect to an SMB share and browse music without copying it to the device.
 - [USB DAC and DSD playback](https://audiolounge.app/guides/play-dsd-on-mac/): Native DSD, DoP, DSD-to-PCM and compatible hardware.
-- [HALO setup](https://audiolounge.app/halo/): Optional network output to a compatible Linux endpoint and USB DAC. Native DSD up to DSD512 requires compatible endpoint hardware and DAC. HALO is not required to play files from a NAS.
+- [HALO overview and Linux setup](https://audiolounge.app/halo/): HALO 1.1.1 is the stable Linux network endpoint. Native DSD up to DSD512 requires compatible endpoint hardware and DAC. HALO is not required to play music from a NAS.
+- [Native DSD playback on macOS: HALO 2.0 Mac experimental beta](https://audiolounge.app/halo/mac/): The upcoming Apple Silicon Mac USB endpoint bypasses Core Audio for direct Native DSD (not DoP) up to DSD512 with compatible DACs. It works locally with Audio Lounge on the same Mac or over a trusted LAN with Audio Lounge on another Mac or Audio Lounge Air on iPhone/iPad. **Mac beta download coming soon**, not generally released. Read the illustrated guide and register interest.
+- [Why I built HALO 2.0](https://audiolounge.app/blog/bringing-native-dsd-back-to-the-mac/): Development story with actual HALO 2.0 playback screenshots and a real Shanling UA4 DAC photograph confirming DSD512. A single verified DAC is not a claim of universal support or sonic superiority.
 - [Playback Details](https://audiolounge.app/guides/playback-details/): Check the source format, processing, output device and sample rate.
 - [Host and Remote](https://audiolounge.app/guides/universal-host-remote-control/): Use Mac, iPhone or iPad as a playback host or remote on the same network.
 - [Local folders and USB drives](https://audiolounge.app/guides/local-usb-music/): Add music without importing a second copy.
