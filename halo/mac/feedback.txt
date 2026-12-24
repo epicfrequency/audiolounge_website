@@ -7,8 +7,8 @@ DAC exact model and firmware:
 PCM check: normal sound / no sound / unexpected noise / not tested
 Native DSD64: DAC display / sound:
 Higher supported Native DSD rate(s), if tested: rate / DAC display / sound:
-Startup order (Auto / Clock First / Alternate First, if changed):
 Connection: same Mac / trusted LAN:
+Did HALO start and release the DAC normally? (yes / no / not tested):
 Other notes:
 
 Optional: attach a DAC photo, Audio Path screenshot, or HALO Advanced → USB Diagnostics → Export Diagnostics / HALO Messages → Copy Messages.
