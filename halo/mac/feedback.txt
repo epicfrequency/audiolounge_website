@@ -8,9 +8,10 @@ PCM check: normal sound / no sound / unexpected noise / not tested
 Native DSD64: DAC display / sound:
 Higher supported Native DSD rate(s), if tested: rate / DAC display / sound:
 Connection: same Mac / trusted LAN:
-Did HALO start and release the DAC normally? (yes / no / not tested):
+Did HALO start and release the DAC after stopping playback? (yes / no / not tested):
+Optional: after Mac sleep/wake, did HALO reconnect and play normally? (yes / no / not tested):
 Other notes:
 
-Optional: attach a DAC photo, Audio Path screenshot, or HALO Advanced → USB Diagnostics → Export Diagnostics / HALO Messages → Copy Messages.
+Optional: attach a DAC photo, Audio Path screenshot, or HALO Control Center → Advanced → USB Diagnostics → Export Diagnostics / HALO Messages → Copy Messages.
 Remove private information from attachments. Stop immediately if the DAC identifies the wrong format or produces noise. Start muted/disconnected and listen at minimum gain after confirming the display.
 Send to support@audiolounge.app.
