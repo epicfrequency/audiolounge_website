@@ -1,0 +1,59 @@
+/* Video guides: no third-party requests until the visitor explicitly loads a player. */
+.guide-article .guide-video {
+  margin: 0 0 36px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.article-shell .guide-video .guide-video-kicker {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.article-shell .guide-video h2 {
+  margin: 0 0 10px;
+  font-size: clamp(25px, 4vw, 32px);
+  line-height: 1.22;
+}
+.article-shell .guide-video p {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.guide-video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  align-items: center;
+}
+.guide-video-actions .button {
+  font: inherit;
+  cursor: pointer;
+}
+.guide-video-player {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  margin-top: 18px;
+  overflow: hidden;
+  background: #111113;
+  border-radius: 12px;
+}
+.guide-video-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.article-shell .guide-video .guide-video-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.guide-video [hidden] {
+  display: none !important;
+}
