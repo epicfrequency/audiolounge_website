@@ -11,6 +11,8 @@
 
 ## Playback and setup
 
+- [Complete home Hi-Fi setup with Mac, iPhone or iPad](https://audiolounge.app/guides/home-hifi-setup/): Illustrated guide to using existing Apple hardware as a player with NAS via SMB Direct, local USB DAC, two-way Remote and Ambient Display. No dedicated streamer required. Includes USB-C/Lightning wiring, bit-perfect verification and optional HALO Linux and HALO Mac options. [Chinese version](https://audiolounge.app/guides/home-hifi-setup/zh/).
+
 - [Play SACD ISO on Mac, iPhone and iPad](https://audiolounge.app/guides/play-sacd-iso-mac-ipad/): Direct playback of the original disc image from SMB, local storage or USB, including DST-compressed SACD ISO.
 - [Play music from a NAS](https://audiolounge.app/guides/play-music-from-nas-mac-ipad/): Connect to an SMB share and browse music without copying it to the device.
 - [USB DAC and DSD playback](https://audiolounge.app/guides/play-dsd-on-mac/): Native DSD, DoP, DSD-to-PCM and compatible hardware.
