@@ -1,4 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* Preserve the existing social profile links while providing channel-specific entry URLs. */
+(()=>{const p=new URLSearchParams(location.search),s=p.get("utm_source"),m=p.get("utm_medium"),c=p.get("utm_content");let dest="";
+if(s==="ig"&&m==="social"&&c==="link_in_bio")dest="/from/instagram/";
+else if(s==="youtube"&&m==="social")dest="/from/youtube/";
+else if(!p.has("utm_source")&&document.referrer){try{const h=new URL(document.referrer).hostname.toLowerCase();if(h==="instagram.com"||h.endsWith(".instagram.com"))dest="/from/instagram/";else if(h==="youtube.com"||h.endsWith(".youtube.com")||h==="youtu.be")dest="/from/youtube/";}catch{}}
+if(dest)location.replace(dest);
+})();
+</script>
 <meta name="description" content="Play SACD ISO, DSD and FLAC from your NAS, USB drive or local storage on Mac, iPhone and iPad. Free track previews. One-time unlock, no subscription.">
 <link rel="canonical" href="https://audiolounge.app/"><link rel="icon" href="assets/app-icon.png"><link rel="apple-touch-icon" href="assets/app-icon.png">
 <meta property="og:title" content="Audio Lounge | SACD ISO &amp; NAS Music Player"><meta property="og:description" content="Play SACD ISO straight from your NAS without extracting tracks. For Mac, iPhone and iPad. Free track previews; one-time unlock."><meta property="og:type" content="website"><meta property="og:url" content="https://audiolounge.app/"><meta property="og:site_name" content="Audio Lounge"><meta property="og:image" content="https://audiolounge.app/assets/mac-library-1-1.jpg"><meta property="og:image:width" content="1536"><meta property="og:image:height" content="960"><meta property="og:image:alt" content="Audio Lounge music library on Mac"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Audio Lounge | SACD ISO &amp; NAS Music Player"><meta name="twitter:description" content="Play SACD ISO straight from your NAS without extracting tracks. For Mac, iPhone and iPad. Free track previews; one-time unlock."><meta name="twitter:image" content="https://audiolounge.app/assets/mac-library-1-1.jpg">
