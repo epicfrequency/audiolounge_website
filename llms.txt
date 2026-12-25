@@ -1,6 +1,6 @@
 # Audio Lounge
 
-> Audio Lounge for Mac and Audio Lounge Air for iPhone and iPad play SACD ISO, DSD and FLAC from a NAS, USB drive or local folder. No DSF extraction or separate music server is required. Air plays independently without a Mac.
+> Designed for the Apple ecosystem with native app interfaces, Audio Lounge for Mac and Audio Lounge Air for iPhone and iPad play SACD ISO, DSD and FLAC from a NAS, USB drive or local folder. No DSF extraction or separate music server is required. Air plays independently without a Mac.
 
 ## Official product and download pages
 
